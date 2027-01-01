@@ -1,4 +1,4 @@
-# Architecture (proposed)
+# Architecture (Phase 1 decisions)
 
 Dependency direction: distributions / core -> estimators -> surrogate and active learning -> design / workflows. Visualization consumes results only. Integrations depend on core, not the reverse.
 
@@ -21,3 +21,32 @@ src/robotorchan_reliability/
 ```
 
 Names are proposals, not claims about existing APIs. Add modules only when implemented. Core should accept callable g(X) and distribution/sampling protocols; do not force model subclasses. Proposed ReliabilityProblem separates random variables, deterministic design, limit-state evaluator and event definition. ReliabilityResult contains pf, uncertainty metadata, n_evaluations, convergence, diagnostics, seed/provenance. Estimators expose a consistent run interface, with method-specific typed options. Surrogate protocol exposes mean/variance and joint samples; capabilities for conditioning, gradients and observation noise are explicit. Use native BoTorch acquisitions/optimize_acqf where applicable; never silently discard constraints. A separate evaluator counts true model calls, surrogate calls and cost. Cache only when deterministic and keyed by all inputs. No implicit global RNG. Save versioned JSON metadata and safe tensor/array formats; do not deserialize untrusted pickle. API service remains external. Phase 1 must validate actual dependency versions and choose minimal package requirements, optional GP/plot extras, CI matrix and license.
+
+## Adopted boundary
+
+The tree above is a roadmap. The only implemented module is
+`linear_normal.py`, exported at the package root. The deterministic evaluator
+and closed-form reference share tensor validation. The [derivation and API](../README.md)
+use Cholesky and log_ndtr directly. The specialized frozen result carries
+scalar tensors and elapsed host seconds, with fixed method metadata as class
+attributes. Zero true and surrogate evaluations means the formula does not
+call the evaluator. Convergence is inapplicable. Invalid data or numerical
+failure raises before returning. Timing excludes any explicit device synchronization.
+
+* Core depends only on PyTorch for distributions, tensor algebra and autograd.
+  Phase 2 owns dependence and transformations. Phase 3 introduces the general
+  callable, result and budget types when needed. Keep deterministic design
+  separate and use the inclusive event throughout.
+* Estimators consume core. Phase 4 supplies inclusive counts, one-sided
+  zero-failure bounds and independent QMC scrambles. Phase 6 needs explicit
+  proposal diagnostics. The [audit](upstream-audit.md) records where upstream
+  can be used unchanged and where its contracts diverge.
+* GP integrations consume core through public interfaces only. The gp extra
+  installs BoTorch with transitive GPyTorch. Install the audited robotorchan
+  commit separately for integrations. The plot extra selects Matplotlib ≥3.8
+  (PSF-based license), matching upstream's optional backend. No plotting API
+  ships yet. Defer factories, persistence and services.
+* BSD-3-Clause matches upstream's permissive distribution model. No external
+  implementations are vendored. Hatchling builds src-layout wheels with a
+  py.typed marker. The dev extra adds pytest, Ruff and build for checks only.
+  CPU CI tests core on Python 3.11–3.13 and the wheel and integration on 3.12.
