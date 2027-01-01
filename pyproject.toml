@@ -1,0 +1,29 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "robotorchan-reliability"
+version = "0.1.0a1"
+description = "Differentiable reference problems for reliability analysis"
+readme = "README.md"
+license = "BSD-3-Clause"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+dependencies = ["torch>=2.4,<2.16"]
+
+[project.optional-dependencies]
+gp = ["botorch>=0.18.1,<0.19"]
+plot = ["matplotlib>=3.8"]
+dev = ["build>=1.2", "pytest>=8", "ruff>=0.11"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]

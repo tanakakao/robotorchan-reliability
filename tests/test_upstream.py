@@ -1,0 +1,110 @@
+"""Optional, executable public API audit against the pinned upstream commit."""
+
+import pytest
+import torch
+from torch.distributions import Normal, Uniform
+
+from robotorchan_reliability import linear_limit_state
+
+pytest.importorskip("robotorchan")
+
+
+def test_strict_boundary_and_sampling():
+    from robotorchan.uq import sample_inputs, threshold_probability
+
+    a = torch.ones(1, dtype=torch.double)
+    law = Normal(a[0] * 0, a[0])
+    x = sample_inputs(law, 128, method="mc", seed=31)
+    b = x[0, 0]
+
+    def g(X):
+        return linear_limit_state(X, a, b)
+
+    risk = threshold_probability(g, law, 0, 128, upper=False, seed=31)
+    torch.testing.assert_close(risk.probability, (g(x) < 0).double().mean())
+    assert risk.probability < (g(x) <= 0).double().mean()
+    proposal = Normal(b, a[0])
+    tilted = threshold_probability(g, law, 0, 128, upper=False, proposal=proposal, seed=31)
+    assert 0 < tilted.effective_sample_size <= 128
+
+
+def test_botorch_gp_and_constrained_active_learning():
+    from botorch.models.model import Model
+    from robotorchan.acquisition import qStraddle
+    from robotorchan.models import SingleTaskGP
+    from robotorchan.optim import optimize_acqf
+    from robotorchan.uq import (
+        FunctionalVarianceReduction,
+        smooth_risk_coefficients,
+        threshold_probability,
+    )
+
+    x = torch.linspace(0, 1, 5, dtype=torch.double)[:, None]
+    y = linear_limit_state(x, x.new_ones(1), x.new_tensor(0.5))[:, None]
+    gp = SingleTaskGP(x, y).eval()
+    assert isinstance(gp, Model)
+    mean = gp.posterior(x, observation_noise=False).mean.squeeze(-1)
+    coeff = smooth_risk_coefficients(mean, threshold=0, bandwidth=0.1)
+    reduction = FunctionalVarianceReduction(gp, x, coeff)
+    assert (reduction(x[:, None, :]) >= 0).all()
+    law = Uniform(x[0, 0], x[-1, 0])
+    risk = threshold_probability(gp, law, 0, 64, upper=False, predictive=True, seed=11)
+    assert 0 < risk.probability < 1
+    acq = qStraddle(gp, target=0.0)
+    with torch.random.fork_rng(devices=[]):
+        torch.manual_seed(11)
+        candidate, score = optimize_acqf(
+            acq,
+            bounds=x[[0, -1]],
+            q=1,
+            num_restarts=2,
+            raw_samples=16,
+            inequality_constraints=((torch.tensor([0]), x.new_ones(1), 0.75),),
+        )
+    assert 0.75 - 1e-7 <= candidate.item() <= 1
+    assert torch.isfinite(score)
+
+
+def test_joint_curves():
+    from robotorchan.functional import (
+        FunctionalData,
+        coordinate_posterior,
+        make_functional_output_gp,
+    )
+
+    x = torch.linspace(0, 1, 4, dtype=torch.double)[:, None]
+    t = x[:3, 0]
+    gp = make_functional_output_gp(x, FunctionalData(t, x + t)).eval()
+    posterior = coordinate_posterior(gp, x[:2], t)
+    with torch.random.fork_rng(devices=[]):
+        torch.manual_seed(27)
+        paths = posterior.rsample(torch.Size([8]))
+    assert paths.shape == (8, 2, 3)
+    assert torch.isfinite(paths).all()
+    assert posterior.distribution.covariance_matrix.shape == (6, 6)
+    with pytest.raises(ValueError, match="outside"):
+        coordinate_posterior(gp, x, t + 2)
+
+
+def test_public_diagnostics_and_costs():
+    from botorch.models.cost import AffineFidelityCostModel
+    from robotorchan.discovery import list_components
+    from robotorchan.models.classification.reliability import max_probability_reliability
+    from robotorchan.sensitivity import sobol_indices
+    from robotorchan.visualization import prepare_calibration_data
+    from robotorchan.workflow import CostBudget
+
+    assert "threshold_probability" in list_components("analysis")
+    u = torch.tensor([0.0, 1.0], dtype=torch.double)
+    law = Uniform(*u)
+    indices = sobol_indices(lambda x: x[:, 0], [law, law], n_samples=64, seed=15)
+    assert indices.total_order[1] == 0
+    assert max_probability_reliability(u) == 1
+    data = prepare_calibration_data(u, u[None] - 1, u[None] + 1, u.new_tensor([0.9]))
+    assert data.series[1].y == (1.0,)
+    costs = AffineFidelityCostModel(fidelity_weights={1: 4.0}, fixed_cost=1.0)
+    budget = CostBudget(total=6)
+    budget.reserve("high", costs(u[None]).item())
+    assert budget.remaining == 1
+    budget.settle("high", 4)
+    assert budget.remaining == 2

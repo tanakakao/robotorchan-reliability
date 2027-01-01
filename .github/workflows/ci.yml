@@ -1,0 +1,48 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  OMP_NUM_THREADS: "1"
+  OPENBLAS_NUM_THREADS: "1"
+
+jobs:
+  cpu:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install CPU dependencies
+        run: |
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.8.0
+          python -m pip install -e ".[dev]"
+      - name: Check core without GP dependencies
+        run: |
+          python -c "from importlib.util import find_spec; assert find_spec('botorch') is None"
+          python -m pytest -q tests/test_linear_normal.py
+      - name: Lint and build
+        if: matrix.python == '3.12'
+        run: |
+          ruff check .
+          ruff format --check .
+          python -m build
+          python -m pip install --force-reinstall --no-deps dist/*.whl
+          python -m pytest -q tests/test_linear_normal.py
+      - name: Public API integration against audited robotorchan
+        if: matrix.python == '3.12'
+        run: |
+          python -m pip install "robotorchan @ git+https://github.com/tanakakao/robotorchan.git@047f260cd6910b70917e6398c322eb52e1f768ae"
+          python -m pip check
+          python -c "import robotorchan"
+          python -m pytest -q
