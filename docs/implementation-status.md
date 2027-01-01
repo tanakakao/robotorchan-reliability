@@ -1,10 +1,10 @@
 # Implementation status
 
-Initial state: planning files only. Repository creation, upstream audit, implementation, tests, CI and PRs have not been performed as part of this handoff.
+Phase 1 is implemented on the PR branch. Later phases remain planned.
 
 | Phase | Status | Evidence |
 |---|---|---|
-| 1 | Not started | — |
+| 1 | Implemented, in review | [PR #1](https://github.com/tanakakao/robotorchan-reliability/pull/1), [audit](upstream-audit.md), [comparisons](research-survey.md) |
 | 2 | Not started | — |
 | 3 | Not started | — |
 | 4 | Not started | — |
@@ -34,3 +34,36 @@ Initial state: planning files only. Repository creation, upstream audit, impleme
 - Known limitations, deferred items and blockers:
 - Completion criteria met / not met:
 - Next phase dependencies:
+
+## Phase 1 — 2027-01-01 UTC
+
+- Branch `phase-1-foundation`, initial implementation
+  [c1f7719](https://github.com/tanakakao/robotorchan-reliability/commit/c1f77196d17019c111681247a8e2ae10682d9571),
+  base `577838ae42d2130eef633f500ac2261440f0b8a5`,
+  upstream main `047f260cd6910b70917e6398c322eb52e1f768ae`.
+- Public `linear_limit_state`, `linear_normal` and `LinearNormalResult`
+  in src/robotorchan_reliability. See README for derivation, installation,
+  shapes and limits. Added pyproject.toml, BSD-3-Clause LICENSE, typed
+  package, two test modules, two external comparison scripts and CPU CI.
+- Local CPython 3.12.14, Linux CPU, torch 2.8.0+cpu, pytest 9.2.0 and
+  Ruff 0.17.8. Used `uv pip install -e '.[dev,gp]'` with a local installation
+  of the audited upstream checkout. `ruff check .`, `ruff format --check .`,
+  `python -m pip check`, `uv build` and `python -m build` passed.
+  `pytest -q` passed all 29 tests including 4 optional integration tests.
+  In a fresh GP-free environment, installed the wheel built from the sdist
+  and ran `python -m pytest -q tests/test_linear_normal.py` (25 passed).
+  Torch warned about missing NumPy there. The core does not require NumPy.
+- CPU CI on [c1f7719](https://github.com/tanakakao/robotorchan-reliability/actions/runs/53218673644)
+  passed on Python 3.11, 3.12 and 3.13. See PR checks for subsequent revisions.
+- Float64 β = 3 gives Pf = 0.001349898031630094. The correlated example
+  (a = [2,−1], b = 7, mean = [1,−2], variances 4 and 9, covariance 1.5)
+  gives 0.24564856210794653. Compared β = −2, 0, 1–5, 10 with erfc,
+  checked β = 40 in log space and verified gradients by finite differences.
+  See [comparison commands and results](research-survey.md) for three FORM
+  solvers and two survival packages.
+- Phase 1 acceptance gates met for the analytic prototype, SHA audit,
+  installation, tests and PR. UQLab licensing and version remain open due
+  to blocked access. No GPU, notebook, general FORM or stochastic performance
+  benchmarks in this phase. Phase 2 can use the correlated reference to
+  validate transformations. Preserve the inclusive event and document
+  latent versus physical correlation.

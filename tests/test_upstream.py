@@ -29,6 +29,7 @@ def test_strict_boundary_and_sampling():
 
 
 def test_botorch_gp_and_constrained_active_learning():
+    from botorch.acquisition.analytic import LogExpectedImprovement
     from botorch.models.model import Model
     from robotorchan.acquisition import qStraddle
     from robotorchan.models import SingleTaskGP
@@ -43,6 +44,10 @@ def test_botorch_gp_and_constrained_active_learning():
     y = linear_limit_state(x, x.new_ones(1), x.new_tensor(0.5))[:, None]
     gp = SingleTaskGP(x, y).eval()
     assert isinstance(gp, Model)
+    improvement = LogExpectedImprovement(gp, best_f=y.max())
+    probe = x.new_tensor([[[0.25]]], requires_grad=True)
+    (gradient,) = torch.autograd.grad(improvement(probe).sum(), probe)
+    assert torch.isfinite(gradient).all()
     mean = gp.posterior(x, observation_noise=False).mean.squeeze(-1)
     coeff = smooth_risk_coefficients(mean, threshold=0, bandwidth=0.1)
     reduction = FunctionalVarianceReduction(gp, x, coeff)

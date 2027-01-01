@@ -95,3 +95,10 @@ def test_invalid_evaluations():
         linear_limit_state(a * math.inf, a, b)
     with pytest.raises(FloatingPointError):
         linear_limit_state(a * 1e308, a, b)
+
+
+def test_two_dimensional_form_reference():
+    a = torch.ones(2, dtype=torch.double) / math.sqrt(2)
+    result = linear_normal(a, a.new_tensor(3), a * 0, torch.eye(2, dtype=a.dtype))
+    assert result.beta.item() == pytest.approx(3, abs=1e-14)
+    assert result.pf.item() == pytest.approx(0.5 * math.erfc(3 / math.sqrt(2)), abs=1e-16)

@@ -1,0 +1,55 @@
+# Phase 1 public API audit
+
+Inspected 2027-01-01 UTC. Baseline [reliability main](https://github.com/tanakakao/robotorchan-reliability/tree/577838ae42d2130eef633f500ac2261440f0b8a5)
+contained AGENTS.md and six planning documents, no package or CI.
+[robotorchan main](https://github.com/tanakakao/robotorchan/tree/047f260cd6910b70917e6398c322eb52e1f768ae)
+was fetched and checked again with git ls-remote. Source imports below are
+relative to robotorchan unless qualified. The version string 0.1.0 alone
+does not identify this revision. PyPI returned 404 for robotorchan.
+
+## Reproduce
+
+After the [core install](../README.md), run
+
+```sh
+python -m pip install -e ".[dev,gp]" "robotorchan @ git+https://github.com/tanakakao/robotorchan.git@047f260cd6910b70917e6398c322eb52e1f768ae"
+python -m pip check
+python -m pytest -q tests/test_upstream.py
+```
+
+[These four executable examples](../tests/test_upstream.py) use CPU double
+precision, seeds 31 (paired MC), 11 (predictive integration and constrained
+search), 27 (joint curve draws) and 15 (Sobol sensitivity). The GP examples
+use default hyperparameters without fitting. They check contracts, with no
+claim about predictive accuracy. No private imports or runtime modifications.
+
+## Compatibility and ownership
+
+| Area | Public symbols and evidence | Decision and boundary |
+|---|---|---|
+| Scalar GP | Ran models.SingleTaskGP in eval mode as a botorch.models.model.Model with posterior(X, observation_noise=False). | Optional native GP. Keep the trailing output axis for BoTorch and select scalar outputs explicitly. Separate measurement noise. |
+| BO and constraints | Ran botorch.acquisition.analytic.LogExpectedImprovement with input gradients and optim.optimize_acqf using its BoTorch backend with a linear x ≥ 0.75 constraint. Inspected acquisition.make_continuous_constraint_bridge, which validates output ownership on a heterogeneous model and returns the bound residual. | Reuse optimizer and bridges where applicable. Distinguish candidate constraints from outcome constraints. Phase 17 owns Pf(d) − target and independent feasibility validation. |
+| AL | Ran acquisition.qStraddle (mean over q of βσ − abs(μ − target)). Inspected acquisition.qBoundaryVariance. Ran uq.FunctionalVarianceReduction with uq.smooth_risk_coefficients. | Reuse baselines. Reduction uses frozen coefficients for a linearized upper risk, q=1, noisy candidate variance and latent covariance. Neither score supplies AK-MCS stopping or exact SUR. |
+| Sampling and propagation | Ran uq.sample_inputs with Normal. Source supports scalar Normal/Uniform sequences, Independent vectors and unbatched MultivariateNormal. Scrambled QMC requires powers of two, normal quantiles use epsilon clamps. Inspected uq.analytic_gp_propagate for Gaussian inputs and restricted RBF models. | Optional sampler for compatible integration studies with documented tail truncation. Moments alone cannot determine arbitrary failure events. Core uses PyTorch distributions directly for GP independence. |
+| Thresholds and IS | Ran uq.threshold_probability with a callable, proposal and Gaussian predictive mode. uq.RiskResult reports probability, SE, interval and ESS. IID binary uses Wilson, predictive and ordinary Gaussian IS use normal intervals with special degenerate cases. | Reuse for cross-checks on continuous margins. upper=False means **strict** g < 0. A seeded boundary tie changes the count. Predictive risk averages marginal Gaussian probabilities. It gives no posterior credible band for Pf. No gradient contract under no_grad. |
+| Sensitivity | Ran sensitivity.sobol_indices on two independent uniforms. Inspected sensitivity.posterior_sobol_indices. | Reuse independent-input sensitivity. A GP mean analysis, posterior path sensitivity and dependent-input reliability are different quantities. |
+| Curves | Ran functional.FunctionalData, functional.make_functional_output_gp and functional.coordinate_posterior. Two designs × three nodes yield joint 6×6 covariance and [8,2,3] draws. Out-of-range queries raise. Inspected functional.iter_curve_marginals. | Adapt joint draws for grid crossings in Phase 15. Never multiply marginal probabilities or split dependent nodes into independent batches. |
+| MF and cost | Ran botorch.models.cost.AffineFidelityCostModel with workflow.CostBudget.reserve/settle. Inspected functional.make_functional_output_gp(data_fidelity=...) and benchmarks/physics/mfbo.py use of botorch.acquisition.cost_aware.InverseCostWeightedUtility. | Reuse ledger for optional sequential workflows. Fidelity column normalized to [0,1] with target 1. Phase 16 must validate bias and count true calls separately. No MF training claimed. |
+| Calibration and plots | Ran models.classification.reliability.max_probability_reliability and visualization.prepare_calibration_data. Inspected visualization.plot_calibration. | Maximum class confidence and empirical marginal interval coverage are diagnostics. Neither certifies failure probabilities or simultaneous bands. Plotting optional. |
+| Discovery and workflow | Ran discovery.list_components("analysis") and located threshold_probability. Inspected discovery.describe_component and workflow.evaluate_components(ProblemSpec). | Reuse discovery metadata for optional selection. Check actual model capabilities at runtime. No parallel registry. |
+
+## Dependency evidence
+
+[Upstream metadata](https://github.com/tanakakao/robotorchan/blob/047f260cd6910b70917e6398c322eb52e1f768ae/pyproject.toml)
+and [CI](https://github.com/tanakakao/robotorchan/blob/047f260cd6910b70917e6398c322eb52e1f768ae/.github/workflows/ci.yml)
+use Python ≥3.11 (CI 3.11–3.13), torch ≥2.4,<2.16 and botorch ≥0.18.1,<0.19.
+The upper torch bound reflects upstream's documented torch.jit.script
+compatibility issue with linear_operator 0.6.1. We keep those bounds and
+pin CPU torch 2.8.0 for the reference run. Observed PyPI releases
+[torch 2.16.0](https://pypi.org/project/torch/2.16.0/) and
+[BoTorch 0.19.0](https://pypi.org/project/botorch/0.19.0/) fall outside them.
+Tested Python 3.12.14, torch 2.8.0+cpu (BSD-style with bundled notices),
+BoTorch 0.18.1 (MIT), [GPyTorch 1.16](https://pypi.org/project/gpytorch/1.16/)
+(MIT), linear_operator 0.6.2 and robotorchan 0.1.0 (BSD-3-Clause).
+No claim of testing every resolver combination. Re-audit before updating
+the integration SHA, especially event direction and shape assumptions.
