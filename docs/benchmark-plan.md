@@ -1,0 +1,21 @@
+# Benchmark and validation plan
+
+## Reference cases
+1. Linear normal: g=beta-u1, beta=1,2,3,4,5; exact Pf=Phi(-beta). Correlated linear normal g=b-a^T X, exact Phi((a^T mu-b)/sqrt(a^T Sigma a)).
+2. Nonlinear quadratic: g=r^2-||U||^2; chi-square survival reference, multiple design points. Four-branch system: independent high-budget reference or verified quadrature; publish exact function definition.
+3. Rare event: beta=4–6, compare MC/QMC/IS/subset/line; report zero-failure rates, relative error and cost. Do not use low-budget MC as truth.
+4. GP/AL: smooth boundary, disconnected failure regions, narrow failure region, heteroscedastic noise and model misspecification. Compare random, Sobol, U, EFF, SUR and fixed surrogate with identical initial designs and true evaluation budgets.
+5. System: independent and dependent series/parallel events with analytic or high-accuracy reference.
+6. Temporal: Brownian motion crossing constant barrier (reflection principle for zero drift), discretization refinement; distinguish continuous truth.
+7. Lifetime: synthetic Weibull/lognormal with independent right censoring, parameter recovery and coverage; compare survival estimates to external implementation.
+8. Functional: f(t)=A+B t with jointly Gaussian coefficients, finite-grid joint event against high-accuracy integration; nonlinear target curve and localized violation. Compare independent-output, scalarized and functional GP models where applicable.
+9. Multi-fidelity: biased cheap model with known high-fidelity truth; compare equal cost budgets.
+10. RBDO: minimize d subject to P(X>d)<=p_target, X standard normal, exact optimum Phi^{-1}(1-p_target); nonlinear case with independent verification.
+
+## Protocol
+Use paired seeds and identical initial designs; default 20 independent replicates for research runs, increase if confidence intervals are unstable. CI uses small deterministic cases, not stochastic superiority assertions. Reference estimates include their own uncertainty. Record environment, commit, dtype, hardware, seeds, n_true, n_surrogate, cost, fit/optimization time, failures and all hyperparameters. Separate training, tuning and test data. Save raw machine-readable results and scripts, not only plots.
+
+Metrics: absolute/relative Pf error, log10 error where defined, RMSE, interval coverage and width, coefficient of variation, ESS, convergence rate, true calls to target accuracy, wall time, regret, independently verified feasibility, false-safe rate. GP additionally NLPD/coverage and boundary classification; functional curves integrated error and simultaneous coverage. Report median/IQR and paired uncertainty intervals; do not omit failed runs. Handle zero estimates explicitly.
+
+## Acceptance gates
+Deterministic linear FORM reference: target absolute beta error <=1e-5 in float64, with residual tolerance scaled to problem. Probability arithmetic and transforms: compare to analytic references with documented tolerances. Stochastic estimators: assess bias/coverage over independent runs, not a single seed; predefine thresholds and sample sizes before final evaluation. AL advantage is an empirical question: report where it wins, ties or loses; do not require universal superiority. For RBDO report independent feasibility uncertainty; no passing based solely on surrogate prediction. Phase 1 may revise numerical thresholds with justification before experiments. Full benchmarks are separate from CI smoke tests.
