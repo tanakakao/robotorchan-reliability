@@ -138,3 +138,35 @@ Use seeds 8000–8019, one CPU thread, float64, and paired input designs.
   Require mean absolute grid error below 0.025 for the linear and two-tail
   cases. Treat noise and misspecification descriptively. Report calibration
   even if it is poor. No guarantee of true Pf interval coverage.
+
+## Phase 9 fixed design
+
+Reuse the four Phase 8 problems, uniform input, paired seeds 8000–8019,
+training noise (+100), fit seed (+200), integration seed (+300), independent
+physical validation seed (+500), upstream GP fit() and one CPU float64
+thread. Use the same 16 scrambled Sobol training points and eight additional
+true evaluations for each of six policies. Hold hyperparameters of the
+procedure fixed across runs. Refit GP parameters on all available data.
+
+- Random uses the first eight of 128 IID uniform pool points (+600).
+  Sobol continues the initial sequence by eight. Fixed adds the eight
+  evenly spaced cell midpoints. These three nonadaptive surrogate
+  baselines fit once on all 24 points. The Phase 8 initial-only comparison
+  used fewer training points and is excluded from equal-budget rankings.
+- U, EFF (bandwidth 2) and SUR use the same 128 candidates. Select four
+  batches of two with minimum physical separation 0.002 and refit after
+  each batch. SUR uses the known variance of a new observation at each
+  site. The noisy scenario pairs standard normal errors by acquisition
+  order, keeping previous observations unchanged on every refit.
+- Integrate with 4096 IID inputs in batches of 256. Score the final GP on
+  512 independent noiseless validation points. Each run must charge 536
+  true evaluations and 4608 surrogate points plus 512 for active methods.
+  Count unit costs, time all fits and save selected sites and seeds.
+- Require all trials to complete within these totals, with no duplicate
+  training sites or validation leakage and correct active batch separation.
+  Require mean absolute Pf error below 0.04 on each noiseless smooth linear
+  and two-tail problem. Report errors, false-safe fractions, calibration
+  and paired 95% bootstrap intervals for mean absolute error differences
+  against random (2000 seed resamples, seed 19). Report narrow failure
+  regions missed by every training site. No superiority gate, and no
+  calibration or accuracy guarantee under misspecification or noise.

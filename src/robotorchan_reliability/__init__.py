@@ -1,5 +1,6 @@
 """Reliability problems, continuous input transforms and analytic references."""
 
+from .active_learning import AKMCS, expected_feasibility, stepwise_uncertainty_reduction, u_function
 from .core import (
     BudgetExceeded,
     EvaluationBudget,
@@ -24,6 +25,7 @@ from .linear_normal import LinearNormalResult, linear_limit_state, linear_normal
 from .surrogate import BoTorchSurrogate, GaussianPrediction
 
 __all__ = [
+    "AKMCS",
     "FORM",
     "SORM",
     "BoTorchSurrogate",
@@ -43,8 +45,11 @@ __all__ = [
     "Rosenblatt",
     "SobolQMC",
     "SubsetSimulation",
+    "expected_feasibility",
     "failure_mask",
     "linear_limit_state",
     "linear_normal",
     "nataf_correlation",
+    "stepwise_uncertainty_reduction",
+    "u_function",
 ]

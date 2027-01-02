@@ -24,6 +24,7 @@ class GaussianPrediction:
     mean: Tensor
     variance: Tensor
     samples: Tensor | None = None
+    covariance: Tensor | None = None
 
     def __post_init__(self) -> None:
         _finite(self.mean, "mean")
@@ -32,6 +33,12 @@ class GaussianPrediction:
             raise ValueError("Mean and variance must both have shape [n].")
         if (self.variance < 0).any():
             raise ValueError("Negative latent variance.")
+        if self.covariance is not None:
+            covariance, tolerance = _symmetric_covariance(self.mean, self.covariance)
+            if not torch.equal(self.variance, covariance.diagonal()):
+                raise ValueError("Covariance diagonal must equal variance.")
+            if torch.linalg.eigvalsh(covariance).min() < -tolerance:
+                raise ValueError("Joint covariance is not positive semidefinite.")
         if self.samples is not None:
             _finite(self.samples, "samples", self.mean)
             if self.samples.ndim != 2 or self.samples.shape[1:] != self.mean.shape:
@@ -81,8 +88,7 @@ class GaussianPrediction:
         return scores
 
 
-def _joint_samples(mean: Tensor, covariance: Tensor, n_paths: int, seed: int) -> Tensor:
-    """Use a dense PSD root so duplicate sites and deterministic values need no jitter."""
+def _symmetric_covariance(mean: Tensor, covariance: Tensor) -> tuple[Tensor, Tensor]:
     _finite(covariance, "covariance", mean)
     n = len(mean)
     if covariance.shape != (n, n):
@@ -92,7 +98,14 @@ def _joint_samples(mean: Tensor, covariance: Tensor, n_paths: int, seed: int) ->
     tolerance = math.sqrt(torch.finfo(mean.dtype).eps) * covariance.abs().max()
     if (covariance - covariance.T).abs().max() > tolerance:
         raise ValueError("Asymmetric joint covariance.")
-    values, vectors = torch.linalg.eigh((covariance + covariance.T) / 2)
+    return covariance / 2 + covariance.T / 2, tolerance
+
+
+def _joint_samples(mean: Tensor, covariance: Tensor, n_paths: int, seed: int) -> Tensor:
+    """Use a dense PSD root so duplicate sites and deterministic values need no jitter."""
+    n = len(mean)
+    symmetric, tolerance = _symmetric_covariance(mean, covariance)
+    values, vectors = torch.linalg.eigh(symmetric)
     if values.min() < -tolerance:
         raise ValueError("Joint covariance is not positive semidefinite.")
     # Only negative eigenvalues within the roundoff tolerance are treated as zero.
@@ -122,7 +135,12 @@ class BoTorchSurrogate:
             raise ValueError("Expected an unbatched single-output GP.")
 
     def predict(
-        self, x: Tensor, *, n_paths: int = 0, path_seed: int | None = None
+        self,
+        x: Tensor,
+        *,
+        n_paths: int = 0,
+        path_seed: int | None = None,
+        include_covariance: bool = False,
     ) -> GaussianPrediction:
         """Return latent predictions on [n,d] CPU float64 points in one posterior call."""
         from botorch.posteriors.gpytorch import GPyTorchPosterior
@@ -145,11 +163,14 @@ class BoTorchSurrogate:
         mean = mean.squeeze(-1)
         # Read the actual diagonal before GPyTorch's variance reporting floor.
         operator = posterior.distribution.lazy_covariance_matrix
-        variance = operator.diagonal(dim1=-2, dim2=-1)
+        covariance = operator.to_dense() if include_covariance else None
+        variance = (
+            covariance.diagonal() if covariance is not None else operator.diagonal(dim1=-2, dim2=-1)
+        )
         samples = None
         if path_seed is not None:
             samples = _joint_samples(mean, operator.to_dense(), n_paths, path_seed)
-        return GaussianPrediction(mean, variance, samples)
+        return GaussianPrediction(mean, variance, samples, covariance)
 
 
 def _check_paths(n_paths: int, path_seed: int | None) -> None:

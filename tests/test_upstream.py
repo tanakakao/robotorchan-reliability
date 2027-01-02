@@ -306,3 +306,36 @@ def test_fitted_robotorchan_gp_joint_draws_with_small_latent_variance():
     assert pred.samples.shape == (64, 256)
     assert (pred.mean - (0.73 - points[:, 0])).abs().max() < 0.005
     assert (pred.variance > 0).all() and pred.variance.max() < 1e-4
+
+
+def test_ak_mcs_with_robotorchan_and_straddle_identity():
+    from robotorchan.acquisition import qStraddle
+    from robotorchan.models import SingleTaskGP
+
+    from robotorchan_reliability import (
+        AKMCS,
+        BoTorchSurrogate,
+        GPFailureProbability,
+        ReliabilityProblem,
+        u_function,
+    )
+
+    initial = torch.linspace(0, 1, 6, dtype=torch.double)[:, None]
+    pool = torch.linspace(0.01, 0.99, 37, dtype=torch.double)[:, None]
+    problem = ReliabilityProblem(1, lambda x: 0.63 - x[:, 0], transform=torch.special.ndtr)
+
+    def fit(x, y):
+        return BoTorchSurrogate(SingleTaskGP(x, y).eval())
+
+    gp = fit(initial, problem.limit_state(initial)[:, None])
+    prediction = gp.predict(pool)
+    straddle = qStraddle(gp.model, target=0.0, beta=2.0)(pool[:, None, :])
+    torch.testing.assert_close(
+        straddle, (2 - u_function(prediction)) * prediction.variance.sqrt(), atol=1e-12, rtol=1e-12
+    )
+    method = AKMCS(
+        integration=GPFailureProbability(n_samples=256, seed=9000), criterion="sur", n_additions=2
+    )
+    r = method.run(problem, fit=fit, initial_points=initial, candidates=pool)
+    assert r.status == "success" and r.n_true == 8 and r.n_surrogate == 330
+    assert abs(r.pf.item() - 0.37) < 0.1
