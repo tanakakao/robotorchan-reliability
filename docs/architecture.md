@@ -86,3 +86,13 @@ budget checks and ReliabilityResult. Model batches bound point storage.
 The QMC implementation also retains one estimate and seed per scramble.
 Only scalar true margins are supported. Preserve component dependence and
 posterior uncertainty in the later system and surrogate phases.
+
+## Phase 5 design-point methods
+
+[FORM and SORM](design-point.md) reuse the scalar evaluator in standard
+coordinates. One search implementation handles full HLRF steps, merit-based
+backtracking and multiple initial points. SORM consumes the selected point's
+autograd graph directly. Both use the common status, timing and budget
+contract. No GP, extra runtime library or numerical differentiation fallback
+is required. Future importance proposals can inspect the standard-space
+design point after a successful run, subject to independent validation.

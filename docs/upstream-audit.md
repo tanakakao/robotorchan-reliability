@@ -82,3 +82,14 @@ The core needs inclusive ties, exact one-sided endpoint bounds, explicit
 budget accounting and independent scramble errors. It reuses PyTorch's
 public Generator, special.ndtri and quasirandom.SobolEngine directly, with
 no dependency on upstream GP imports or private helpers.
+
+## Phase 5 recheck — 2027-01-02 UTC
+
+Upstream main remains `9b2ffef3100dd5e1a2cfd838872787358e16fbea`. Dependency
+bounds and CI are unchanged. No HLRF search or Breitung correction was found
+in its source. The public sensitivity.local_sensitivity accepts deterministic
+callables and returns detached first derivatives. We use it as an optional
+cross-check with both autograd and central differences on the composed
+standard-space margin (absolute tolerance 1e−10). The GP-independent core
+uses torch.autograd.grad with create_graph=True so SORM can differentiate
+through the input transform and the margin without repeating model calls.
