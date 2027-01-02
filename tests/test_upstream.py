@@ -133,3 +133,29 @@ def test_gaussian_copula_matches_seeded_upstream_sampling():
     x = sample_inputs(joint, 64, seed=72, method="qmc")
     torch.testing.assert_close(transform.to_physical(u), x, atol=1e-13, rtol=0)
     torch.testing.assert_close(transform.to_standard(x), u, atol=1e-13, rtol=0)
+
+
+def test_evaluator_tracks_gp_mean_separately():
+    from robotorchan.models import SingleTaskGP
+    from robotorchan.workflow import CostBudget
+
+    from robotorchan_reliability import EvaluationBudget, Evaluator, ReliabilityProblem
+
+    x = torch.linspace(0, 1, 5, dtype=torch.double)[:, None]
+    problem = ReliabilityProblem(1, lambda x: 0.5 - x[..., 0])
+    gp = SingleTaskGP(x, problem.limit_state(x)[:, None]).eval()
+    ev = Evaluator(
+        problem,
+        surrogate=lambda x: gp.posterior(x, observation_noise=False).mean.squeeze(-1),
+        budget=EvaluationBudget(max_true=1, max_surrogate=2, true_cost=5, surrogate_cost=0.25),
+    )
+    probe = x.new_tensor([[0.2], [0.7]], requires_grad=True)
+    prediction = ev.evaluate(probe, source="surrogate")
+    assert prediction.shape == (2,)
+    (gradient,) = torch.autograd.grad(prediction.sum(), probe)
+    assert torch.isfinite(gradient).all()
+    ev.evaluate(probe[0])
+    ledger = CostBudget(total=6)
+    ledger.record(ev.stats.cost)
+    assert ledger.remaining == 0.5
+    assert ev.stats.n_true == 1 and ev.stats.n_surrogate == 2

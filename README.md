@@ -1,7 +1,8 @@
 # robotorchan-reliability
 
 Research tools for reliability analysis. The core supplies an analytic reference
-for a Gaussian half-space and continuous input transformations.
+for a Gaussian half-space, continuous input transformations and budgeted
+limit-state evaluation.
 No GP, model fitting or random numbers are needed.
 Do not use this prototype for safety certification.
 
@@ -70,6 +71,22 @@ print(transform.log_abs_det_jacobian(u))
 
 Omit `latent_correlation` for independence. For ordered conditional laws,
 use [Rosenblatt and the transform guide](docs/transforms.md).
+
+## Evaluate a limit state
+
+```python
+import torch
+from robotorchan_reliability import EvaluationBudget, Evaluator, ReliabilityProblem, failure_mask
+
+problem = ReliabilityProblem(dimension=1, limit_state=lambda x: 1 - x[..., 0])
+ev = Evaluator(problem, budget=EvaluationBudget(max_true=3))
+g = ev.evaluate(torch.tensor([[0], [1], [2]], dtype=torch.double))
+assert failure_mask(g).tolist() == [False, True, True]
+assert ev.stats.n_true == 3 and ev.stats.true_calls == 1
+```
+
+See the [core guide](docs/core.md) for deterministic designs, component
+outputs, separate surrogate costs and a complete probability result.
 
 See [architecture](docs/architecture.md), [public API audit](docs/upstream-audit.md),
 [external comparisons](docs/research-survey.md) and [status](docs/implementation-status.md).

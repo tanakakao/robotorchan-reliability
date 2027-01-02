@@ -42,7 +42,7 @@ jobs:
       - name: Public API integration against audited robotorchan
         if: matrix.python == '3.12'
         run: |
-          python -m pip install "robotorchan @ git+https://github.com/tanakakao/robotorchan.git@047f260cd6910b70917e6398c322eb52e1f768ae"
+          python -m pip install "robotorchan @ git+https://github.com/tanakakao/robotorchan.git@9b2ffef3100dd5e1a2cfd838872787358e16fbea"
           python -m pip check
           python -c "import robotorchan"
           python -m pytest -q
