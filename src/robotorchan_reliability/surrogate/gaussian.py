@@ -38,12 +38,18 @@ class GaussianPrediction:
                 raise ValueError("Joint samples must have shape [n_paths,n].")
 
     @property
-    def failure_probability(self) -> Tensor:
-        """Pointwise P(g <= 0), with the inclusive deterministic limit at zero variance."""
+    def log_failure_probability(self) -> Tensor:
+        """Pointwise log P(g <= 0), including deterministic zero and one."""
         positive = self.variance > 0
         scale = torch.where(positive, self.variance, 1.0).sqrt()
-        tail = 0.5 * torch.erfc((self.mean / scale) / math.sqrt(2))
-        return torch.where(positive, tail, failure_mask(self.mean).to(self.mean))
+        log_tail = torch.special.log_ndtr(-self.mean / scale)
+        deterministic = failure_mask(self.mean).to(self.mean).log()
+        return torch.where(positive, log_tail, deterministic)
+
+    @property
+    def failure_probability(self) -> Tensor:
+        """Pointwise P(g <= 0), with the inclusive deterministic limit at zero variance."""
+        return self.log_failure_probability.exp()
 
     def calibration(self, observed: Tensor, *, level: float = 0.95) -> dict[str, Tensor]:
         """Score noiseless held-out physical margins against latent marginal predictions."""

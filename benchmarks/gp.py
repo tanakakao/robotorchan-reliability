@@ -101,6 +101,8 @@ def trial(name, seed, problem):
             row.update(
                 status=result.status,
                 pf=result.pf.item(),
+                log_pf=d["log_pf"].item(),
+                warning=d.get("warning", ""),
                 plugin=d["plugin_pf"].item(),
                 grid_pf=grid_pf.item(),
                 path_mean=d["joint_pf_samples"].mean().item(),
@@ -139,6 +141,7 @@ def summarize(name, rows, truth):
         truth=truth,
         means=stats,
         grid_mae=grid_mae,
+        zero_estimates=sum(r["pf"] == 0 for r in rows),
         integration_bias=discrepancy,
         path_gap=path_gap,
         pf_rmse=math.sqrt(statistics.fmean((r["pf"] - truth) ** 2 for r in rows)),

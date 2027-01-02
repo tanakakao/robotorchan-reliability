@@ -130,17 +130,29 @@ class GPFailureProbability(_SamplingOptions):
                 size = min(self.batch_size, self.n_samples - offset)
                 u = _normal_points(size, problem.dimension, generator)
                 ev.evaluate(u, space="standard", source="surrogate")
-            probabilities = torch.cat([p.failure_probability for p in predictions])
+            log_probs = torch.cat([p.log_failure_probability for p in predictions])
+            info["log_pf"] = torch.logsumexp(log_probs, 0) - math.log(self.n_samples)
+            probabilities = log_probs.exp()
             mean = torch.cat([p.mean for p in predictions])
             estimate = probabilities.mean()
             info["plugin_pf"] = failure_mask(mean).double().mean()
-            info["integration_standard_error"] = probabilities.std() / math.sqrt(self.n_samples)
+            # Scale first so squaring small but representable tails cannot erase variation.
+            scale = probabilities.max()
+            if scale > 0:
+                se = (probabilities / scale).std() / math.sqrt(self.n_samples) * scale
+            else:
+                se = scale
+            info["integration_standard_error"] = se
             radius = math.sqrt(math.log(2 / (1 - self.confidence_level)) / (2 * self.n_samples))
             info["integration_interval"] = torch.stack(
                 ((estimate - radius).clamp_min(0), (estimate + radius).clamp_max(1))
             )
             info["interval_method"] = "iid_hoeffding"
-            if (probabilities == probabilities[0]).all():
+            if estimate == 0:
+                info["warning"] = (
+                    "Zero represented GP estimate. Inspect log_pf and the integration upper bound."
+                )
+            elif (probabilities == probabilities[0]).all():
                 info["warning"] = (
                     "Constant pointwise probabilities. Integration error is unresolved."
                 )

@@ -89,7 +89,9 @@ def test_path_fractions_match_direct_draws_on_same_design():
     assert torch.equal(d["joint_pf_samples"], pf)
     assert abs(r.pf - pf.mean()) < 4 * pf.std() / math.sqrt(len(pf))
     assert pf.std() > 0.1
-    assert d["integration_standard_error"] == direct.failure_probability.std() / 8
+    torch.testing.assert_close(
+        d["integration_standard_error"], direct.failure_probability.std() / 8
+    )
     second = replace(METHOD, path_seed=58).run(problem(), surrogate=adapter())
     assert r.pf == second.pf and not torch.equal(pf, second.diagnostics["joint_pf_samples"])
 
@@ -195,3 +197,18 @@ def test_invalid_posterior_charged_once(kind):
     r = METHOD.run(problem(), surrogate=BoTorchSurrogate(BadGP().eval()))
     assert r.pf is None and r.status == "failed" and r.stats.failed_calls == 1
     assert r.n_true == 0 and r.n_surrogate == 64
+
+
+@pytest.mark.parametrize("offset", [34.0, 50.0])
+def test_extreme_tail_retains_log_and_scaled_standard_error(offset):
+    p = replace(problem(), transform=lambda x: x - offset)
+    r = GPFailureProbability(seed=24, n_samples=128).run(p, surrogate=adapter())
+    info = r.diagnostics
+    assert r.status == "success" and torch.isfinite(info["log_pf"])
+    if offset == 50:
+        assert r.pf == 0 and info["log_pf"] < -800
+        assert "warning" in info and info["integration_interval"][1] > 0
+    else:
+        assert 0 < r.pf < 1e-180
+        assert info["integration_standard_error"] > 0
+        torch.testing.assert_close(info["log_pf"], r.pf.log())
