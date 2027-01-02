@@ -1,11 +1,11 @@
 # Implementation status
 
-Phase 1 is implemented on the PR branch. Later phases remain planned.
+Phase 1 merged. Phase 2 is implemented on the PR branch.
 
 | Phase | Status | Evidence |
 |---|---|---|
-| 1 | Implemented, in review | [PR #1](https://github.com/tanakakao/robotorchan-reliability/pull/1), [audit](upstream-audit.md), [comparisons](research-survey.md) |
-| 2 | Not started | — |
+| 1 | Merged | [PR #1](https://github.com/tanakakao/robotorchan-reliability/pull/1), [audit](upstream-audit.md), [comparisons](research-survey.md) |
+| 2 | Implemented, in review | [PR #2](https://github.com/tanakakao/robotorchan-reliability/pull/2), [transforms](transforms.md) |
 | 3 | Not started | — |
 | 4 | Not started | — |
 | 5 | Not started | — |
@@ -67,3 +67,35 @@ Phase 1 is implemented on the PR branch. Later phases remain planned.
   benchmarks in this phase. Phase 2 can use the correlated reference to
   validate transformations. Preserve the inclusive event and document
   latent versus physical correlation.
+
+## Phase 2 — 2027-01-02 UTC
+
+- Branch `phase-2-transforms`, implementation
+  [72e34af](https://github.com/tanakakao/robotorchan-reliability/commit/72e34afdedd7e578ab88a1e44e2d728f64fc0c4d),
+  main `6615ba8a0920285a4979a94b2fbb66590c1069af`, upstream main
+  `047f260cd6910b70917e6398c322eb52e1f768ae`. No dependency changes.
+- Added `GaussianCopula`, `nataf_correlation` and `Rosenblatt` in
+  src/robotorchan_reliability/distributions and exported them at package root.
+  Updated README, architecture, [theory and examples](transforms.md),
+  upstream audit, tests/test_transforms.py, tests/test_upstream.py and CPU CI.
+- Local Python 3.12.14, torch 2.8.0+cpu. `python -m pytest -q tests/test_transforms.py`
+  passed 33 tests. `python -m pytest -q` passed 63 including 5 integrations.
+  `python -m build` built sdist and wheel. Installed that wheel in the GP-free
+  environment and ran `python -m pytest -q tests --ignore=tests/test_upstream.py`
+  (58 passed, torch warning about absent NumPy). README and transform guide
+  code ran. `python -m pip check`, `ruff check .` and `ruff format --check .`
+  passed after formatting the new example. See [PR checks](https://github.com/tanakakao/robotorchan-reliability/pull/2/checks)
+  for hosted results, pending at the time of this entry.
+- Physical r = 0.3 for Uniform and LogNormal (log standard deviation 0.6)
+  requires latent ρ = 0.33797110488730736. Initial 16-node Gauss–Hermite
+  validation failed six cases due to uniform second-moment error or CDF
+  rounding to one. The finite-domain rule in the guide retained endpoint
+  rejection and the 2e−6 moment tolerance. Across 12 checks the largest
+  absolute error was 4.97e−8 or less for cross moments and below 7e−7 for
+  second moments. Autograd and finite differences agreed. Inverse Jacobian
+  products and log determinants matched within 1e−12. Upstream seeded
+  Gaussian samples and inverse coordinates agreed within 1e−13.
+- Phase 2 gates met for tested continuous laws. Pearson calibration is
+  limited to Normal, LogNormal and Uniform. Rosenblatt requires caller-supplied
+  conditional laws. No GPU or notebook tests. Phase 3 can compose the physical
+  transform with the inclusive limit state and account for actual evaluations.
