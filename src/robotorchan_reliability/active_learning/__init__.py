@@ -1,6 +1,13 @@
-"""Reliability learning functions and fixed-budget adaptive Kriging."""
+"""Reliability learning functions and adaptive Kriging."""
 
 from .ak_mcs import AKMCS
 from .criteria import expected_feasibility, stepwise_uncertainty_reduction, u_function
+from .stopping import BayesianStopping
 
-__all__ = ["AKMCS", "expected_feasibility", "stepwise_uncertainty_reduction", "u_function"]
+__all__ = [
+    "AKMCS",
+    "BayesianStopping",
+    "expected_feasibility",
+    "stepwise_uncertainty_reduction",
+    "u_function",
+]

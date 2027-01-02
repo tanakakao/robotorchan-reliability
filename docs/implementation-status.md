@@ -1,6 +1,6 @@
 # Implementation status
 
-Phases 1–8 merged. Phase 9 is implemented on the PR branch.
+Phases 1–9 merged. Phase 10 is implemented on the PR branch.
 
 | Phase | Status | Evidence |
 |---|---|---|
@@ -12,8 +12,8 @@ Phases 1–8 merged. Phase 9 is implemented on the PR branch.
 | 6 | Merged | [PR #6](https://github.com/tanakakao/robotorchan-reliability/pull/6), [rare events](rare-events.md) |
 | 7 | Merged | [PR #7](https://github.com/tanakakao/robotorchan-reliability/pull/7), [subset simulation](subset.md) |
 | 8 | Merged | [PR #8](https://github.com/tanakakao/robotorchan-reliability/pull/8), [GP guide](gp.md) |
-| 9 | Implemented, in review | [PR #9](https://github.com/tanakakao/robotorchan-reliability/pull/9), [active learning guide](active-learning.md) |
-| 10 | Not started | — |
+| 9 | Merged | [PR #9](https://github.com/tanakakao/robotorchan-reliability/pull/9), [active learning guide](active-learning.md) |
+| 10 | Implemented, in review | [PR #10](https://github.com/tanakakao/robotorchan-reliability/pull/10), [Bayesian stopping guide](bayesian-stopping.md) |
 | 11 | Not started | — |
 | 12 | Not started | — |
 | 13 | Not started | — |
@@ -336,3 +336,43 @@ Phases 1–8 merged. Phase 9 is implemented on the PR branch.
   Fixed-budget completion gives no convergence guarantee. Carry narrow
   failure regions and held-out calibration into Phase 10 to check false
   stopping and separate posterior uncertainty from integration error.
+
+## Phase 10 — 2027-01-02 UTC
+
+- Branch `phase-10-bayesian-stopping`, main `3ea5424a1aead531b846176947fa67f2bcff2586`,
+  [implementation and protocol](https://github.com/tanakakao/robotorchan-reliability/commit/49394076fe83be300016d2f8787ae9895a3d76bb),
+  [report and additional checks](https://github.com/tanakakao/robotorchan-reliability/commit/0635d220420daae36171df318edf656692ddf8fe).
+  [Upstream main](upstream-audit.md) remains `e0e9e33f916c583689b0339ec31466754d5769a4`.
+  No dependency changes.
+- Extended GPFailureProbability in estimators/gp.py with discrete
+  credible intervals and path simulation diagnostics. Added a signed
+  held-out discrepancy in surrogate/gaussian.py and BayesianStopping
+  in active_learning/stopping.py. Updated AKMCS, exports, README,
+  architecture, audit, guides, tests and benchmarks. See the
+  [derivation and example](bayesian-stopping.md).
+- Python 3.12.14, torch 2.8.0+cpu, BoTorch 0.18.1, GPyTorch 1.16.
+  `python -m pytest -q tests/test_gp.py tests/test_gaussian_prediction.py tests/test_stopping.py tests/test_ak_mcs.py tests/test_upstream.py --tb=short`
+  passed 95 tests. `python -m pytest -q --tb=short` passed 377.
+  `python -m build` built sdist and wheel. With the GP-free wheel,
+  `python -m pytest -q tests --ignore=tests/test_upstream.py` passed 313
+  with two GP modules skipped and a missing NumPy warning from torch.
+  Ran the README and docs Python examples, `python -m pip check`,
+  `ruff check .` and `ruff format --check .`. See [PR checks](https://github.com/tanakakao/robotorchan-reliability/pull/10/checks)
+  for hosted CI status after this commit. No GPU or notebook tests.
+- `python benchmarks/stopping.py` passed all protocol gates. Verified
+  [CSV](../benchmarks/stopping.csv) counts and means against the
+  [JSON](../benchmarks/stopping.json) for 160 trials. Learners charged
+  85508 true and 299776 surrogate points. Independent post-run checks
+  used 81920 true and 655360 surrogate points. Verified the shared
+  benchmark helpers against all six Phase 9 policies on noisy seed 8000.
+- Of 80 monitored trials, 48 declared convergence, 45 before the cap,
+  and 32 returned not_converged. The monitor saved 252 training sites
+  versus fixed-budget U. All four false stops occurred on the narrow
+  problem (4/8 declarations). On that case the nominal 90% credible
+  interval covered the true fraction on the reporting grid in only
+  2/20 runs. Model misspecification remains a material risk.
+- Phase 10 gates met for uncertainty separation and false-stop evaluation.
+  Intervals condition on a finite grid and fixed GP hyperparameters.
+  Monitoring is optional and gives no guarantee of physical accuracy.
+  Phase 11 should retain common inputs across system components and
+  check the dependence of component events against known solutions.

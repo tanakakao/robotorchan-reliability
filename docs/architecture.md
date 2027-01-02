@@ -138,4 +138,15 @@ the initial design, pool predictions and added points. It prechecks the
 combined budget, delegates independent integration and held-out validation
 to GPFailureProbability and merges actual counts. No second GP fitter or
 optimizer is needed. The model returned by the callback owns its training
-and observation noise assumptions. Adaptive stopping is deferred to Phase 10.
+and observation noise assumptions. The default remains fixed-budget selection.
+
+## Phase 10 Bayesian stopping
+
+GPFailureProbability summarizes each joint path using the existing
+inclusive event. It can report a finite-grid epistemic interval for a
+single model independently of any learning workflow. BayesianStopping
+defines thresholds and a separate monitor using that same estimator.
+AKMCS owns the per-run history, budget preflight, training and termination.
+Only the initial fit and completed batches trigger monitoring. Neither
+the final IID design nor validation outcomes influence acquisition or
+stopping. See the [derivation and benchmark](bayesian-stopping.md).

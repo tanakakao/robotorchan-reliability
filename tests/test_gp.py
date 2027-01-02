@@ -212,3 +212,60 @@ def test_extreme_tail_retains_log_and_scaled_standard_error(offset):
         assert 0 < r.pf < 1e-180
         assert info["integration_standard_error"] > 0
         torch.testing.assert_close(info["log_pf"], r.pf.log())
+
+
+def test_uniform_posterior_law_and_separate_errors():
+    # With a single common Z and X standard normal, Pf(Z)=Phi(-Z) is Uniform(0,1).
+    p = replace(problem(), transform=lambda u: 1 + u)
+    m = GPFailureProbability(seed=55, n_samples=512, n_paths=4096, path_seed=56)
+    result = m.run(p, surrogate=adapter())
+    d = result.diagnostics
+    assert result.pf.item() == pytest.approx(0.5, abs=0.04)
+    assert d["epistemic_interval"].tolist() == pytest.approx([0.025, 0.975], abs=0.025)
+    sd = d["epistemic_standard_deviation"]
+    assert sd.item() == pytest.approx(math.sqrt(1 / 12), abs=0.025)
+    assert d["integration_standard_error"].item() == pytest.approx(
+        math.sqrt(1 / (12 * 512)), abs=0.001
+    )
+    assert d["path_mean_standard_error"] == sd / 64
+    assert abs(d["path_mean"] - result.pf) < 4 * d["path_mean_standard_error"]
+    assert d["path_cdf_error_bound"] == pytest.approx(math.sqrt(math.log(40) / 8192))
+    assert "path_warning" not in d
+    low, high = d["epistemic_outer_interval"]
+    assert low <= d["epistemic_interval"][0] < d["epistemic_interval"][1] <= high
+    other = replace(m, path_seed=70).run(p, surrogate=adapter())
+    assert result.pf == other.pf
+    assert d["integration_standard_error"] == other.diagnostics["integration_standard_error"]
+    assert not torch.equal(d["joint_pf_samples"], other.diagnostics["joint_pf_samples"])
+
+
+def test_atoms_dependence_and_unresolved_path_tails():
+    class CoupledGP(OffsetGP):
+        sign = 1
+
+        def posterior(self, X, *, observation_noise):
+            cov = X.new_tensor([[1, self.sign], [self.sign, 1]])
+            return GPyTorchPosterior(MultivariateNormal(X.new_zeros(2), DenseLinearOperator(cov)))
+
+    model = CoupledGP().eval()
+    m = replace(METHOD, n_samples=2)
+    same = m.run(problem(), surrogate=BoTorchSurrogate(model))
+    assert same.diagnostics["epistemic_interval"].tolist() == [0, 1]
+    model.sign = -1
+    opposite = m.run(problem(), surrogate=BoTorchSurrogate(model))
+    assert same.pf == opposite.pf == 0.5
+    assert opposite.diagnostics["epistemic_interval"].tolist() == [0.5, 0.5]
+    assert opposite.diagnostics["epistemic_standard_deviation"] == 0
+    one = replace(m, n_paths=1).run(problem(), surrogate=BoTorchSurrogate(model))
+    assert one.diagnostics["epistemic_outer_interval"].tolist() == [0, 1]
+    assert "path_warning" in one.diagnostics
+    assert "epistemic_standard_deviation" not in one.diagnostics
+
+
+def test_empirical_and_cdf_guarded_tail_ranks():
+    # For level .90 and S=1024, discard 51 and 12 observations per tail.
+    method = replace(METHOD, confidence_level=0.9, n_paths=1024)
+    d = method.run(problem(), surrogate=adapter()).diagnostics
+    ordered = d["joint_pf_samples"].sort().values
+    assert torch.equal(d["epistemic_interval"], ordered[[51, -52]])
+    assert torch.equal(d["epistemic_outer_interval"], ordered[[12, -13]])

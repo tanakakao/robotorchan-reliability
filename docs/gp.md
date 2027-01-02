@@ -87,7 +87,9 @@ The event concerns the latent margin, excluding future measurement noise.
    on the same integration sites. They approximate model uncertainty on
    that finite grid. The mean of these fractions should approach the
    integrated estimate as the number of paths grows. Their spread and
-   the input integration error have different meanings.
+   the input integration error have different meanings. The
+   [Bayesian guide](bayesian-stopping.md) describes empirical credible
+   intervals, path sampling uncertainty and adaptive stopping.
 
 The local input generator uses [the MC convention](sampling.md). The
 path generator requires its own distinct 32-bit seed. With n_paths = 0
@@ -132,7 +134,8 @@ of true margins inside central Gaussian intervals at confidence_level.
 RMSE uses the mean margin. Brier score compares qᵢ to the observed binary
 event. Misclassification compares the plug-in event to the observed event.
 The false-safe fraction divides missed failures by **all** validation points.
-NLPD averages (log(2πvᵢ) + (gᵢ − μᵢ)²/vᵢ)/2. Omit it if any predicted
+The signed validation_pf_error is the average predicted failure probability
+minus the observed failure fraction on the same sites. NLPD averages (log(2πvᵢ) + (gᵢ − μᵢ)²/vᵢ)/2. Omit it if any predicted
 variance is zero. These are pointwise diagnostics. They cannot establish
 joint calibration or exclude a missed failure region.
 
