@@ -17,9 +17,9 @@ python -m pip check
 python -m pytest -q tests/test_upstream.py
 ```
 
-[These four executable examples](../tests/test_upstream.py) use CPU double
+[These executable examples](../tests/test_upstream.py) use CPU double
 precision, seeds 31 (paired MC), 11 (predictive integration and constrained
-search), 27 (joint curve draws) and 15 (Sobol sensitivity). The GP examples
+search), 27 (joint curve draws), 15 (Sobol sensitivity) and 72 (Phase 2 correlated sampling). The GP examples
 use default hyperparameters without fitting. They check contracts, with no
 claim about predictive accuracy. No private imports or runtime modifications.
 

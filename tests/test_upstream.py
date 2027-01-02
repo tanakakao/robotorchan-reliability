@@ -113,3 +113,23 @@ def test_public_diagnostics_and_costs():
     assert budget.remaining == 1
     budget.settle("high", 4)
     assert budget.remaining == 2
+
+
+def test_gaussian_copula_matches_seeded_upstream_sampling():
+    from robotorchan.uq import sample_inputs
+    from torch.distributions import MultivariateNormal
+
+    from robotorchan_reliability import GaussianCopula
+
+    mean = torch.tensor([1, -2], dtype=torch.double)
+    covariance = mean.new_tensor([[4, 1.5], [1.5, 9]])
+    joint = MultivariateNormal(mean, covariance_matrix=covariance)
+    independent = MultivariateNormal(mean * 0, covariance_matrix=torch.eye(2, dtype=mean.dtype))
+    transform = GaussianCopula(
+        [Normal(mean[i], covariance[i, i].sqrt()) for i in range(2)],
+        latent_correlation=mean.new_tensor([[1, 0.25], [0.25, 1]]),
+    )
+    u = sample_inputs(independent, 64, seed=72, method="qmc")
+    x = sample_inputs(joint, 64, seed=72, method="qmc")
+    torch.testing.assert_close(transform.to_physical(u), x, atol=1e-13, rtol=0)
+    torch.testing.assert_close(transform.to_standard(x), u, atol=1e-13, rtol=0)

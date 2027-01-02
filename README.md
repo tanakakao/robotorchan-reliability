@@ -1,7 +1,8 @@
 # robotorchan-reliability
 
-Research tools for reliability analysis. Phase 1 supplies an analytic reference
-for a Gaussian half-space. No GP, model fitting or random numbers are needed.
+Research tools for reliability analysis. The core supplies an analytic reference
+for a Gaussian half-space and continuous input transformations.
+No GP, model fitting or random numbers are needed.
 Do not use this prototype for safety certification.
 
 ## Install and check
@@ -11,7 +12,7 @@ Use Python 3.11–3.13 in a fresh virtual environment. For the tested CPU setup 
 ```sh
 python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.8.0
 python -m pip install -e ".[dev]"
-python -m pytest -q tests/test_linear_normal.py
+python -m pytest -q tests --ignore=tests/test_upstream.py
 ruff check .
 ruff format --check .
 python -m build
@@ -44,6 +45,31 @@ The evaluator maps `[...,d]` to `[...]`. Probability and log probability
 retain autograd. The Boolean event is discontinuous. At extreme β, pf may round
 to 0 or 1. Use log_pf for small probabilities and beta directly for the index.
 Numerically invalid inputs or intermediates raise. No jitter or clipping is applied.
+
+## Correlated non-Gaussian inputs
+
+Supply the physical Pearson matrix to `nataf_correlation`. Its result is the
+latent Gaussian correlation used by `GaussianCopula`.
+
+```python
+import torch
+from torch.distributions import LogNormal, Uniform
+from robotorchan_reliability import GaussianCopula, nataf_correlation
+
+target = torch.tensor([[1, 0.3], [0.3, 1]], dtype=torch.float64)
+t = target.new_tensor
+laws = [Uniform(t(-2), t(1)), LogNormal(t(0.2), t(0.6))]
+latent = nataf_correlation(laws, target)
+print(latent[0, 1].item())  # 0.33797110488730736
+transform = GaussianCopula(laws, latent_correlation=latent)
+u = t([[0, 0], [1, -0.5]])
+x = transform.to_physical(u)
+torch.testing.assert_close(transform.to_standard(x), u)
+print(transform.log_abs_det_jacobian(u))
+```
+
+Omit `latent_correlation` for independence. For ordered conditional laws,
+use [Rosenblatt and the transform guide](docs/transforms.md).
 
 See [architecture](docs/architecture.md), [public API audit](docs/upstream-audit.md),
 [external comparisons](docs/research-survey.md) and [status](docs/implementation-status.md).
