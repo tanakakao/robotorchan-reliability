@@ -56,7 +56,7 @@ assert result.stats.cost == 3
   Set `n_components=m` to return `[..., m]`, including an explicit component
   axis when m=1. No squeezing or broadcasting of outputs is implicit.
 - `failure_mask(g)` applies g ≤ 0 elementwise. Positive margins are safe.
-  It preserves component indicators for later system-event logic. Never
+  It preserves component indicators for [system events](systems.md). Never
   average across components to infer a system probability. The comparison
   is discrete. Use the original margins for derivatives.
 - Physical coordinates are the default. For independent standard normals

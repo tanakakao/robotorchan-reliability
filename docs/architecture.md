@@ -84,8 +84,8 @@ interface. Each owns its sampling stream and creates a fresh Evaluator. Both
 request standard coordinates and reuse the physical mapping, failure_mask,
 budget checks and ReliabilityResult. Model batches bound point storage.
 The QMC implementation also retains one estimate and seed per scramble.
-Only scalar true margins are supported. Preserve component dependence and
-posterior uncertainty in the later system and surrogate phases.
+The default sampling contract requires a scalar true margin.
+[Phase 11](#phase-11-system-events) adds explicit system reductions.
 
 ## Phase 5 design-point methods
 
@@ -150,3 +150,14 @@ AKMCS owns the per-run history, budget preflight, training and termination.
 Only the initial fit and completed batches trigger monitoring. Neither
 the final IID design nor validation outcomes influence acquisition or
 stopping. See the [derivation and benchmark](bayesian-stopping.md).
+
+## Phase 11 system events
+
+[SystemEvent](systems.md) maps a Boolean component axis to a single
+failure indicator. It accepts `failure_mask` output, so the sign and
+equality conventions stay in core. MonteCarlo and SobolQMC use the same
+Evaluator and random streams for scalar and system problems. They count
+component failures within each batch and reduce the simultaneous outcomes
+before computing system statistics. There is no separate system sampler
+or product-of-marginals approximation. Methods requiring a scalar margin,
+such as FORM, retain their scalar contract.

@@ -1,6 +1,6 @@
 # Implementation status
 
-Phases 1–9 merged. Phase 10 is implemented on the PR branch.
+Phases 1–10 merged. Phase 11 is implemented on the PR branch.
 
 | Phase | Status | Evidence |
 |---|---|---|
@@ -13,8 +13,8 @@ Phases 1–9 merged. Phase 10 is implemented on the PR branch.
 | 7 | Merged | [PR #7](https://github.com/tanakakao/robotorchan-reliability/pull/7), [subset simulation](subset.md) |
 | 8 | Merged | [PR #8](https://github.com/tanakakao/robotorchan-reliability/pull/8), [GP guide](gp.md) |
 | 9 | Merged | [PR #9](https://github.com/tanakakao/robotorchan-reliability/pull/9), [active learning guide](active-learning.md) |
-| 10 | Implemented, in review | [PR #10](https://github.com/tanakakao/robotorchan-reliability/pull/10), [Bayesian stopping guide](bayesian-stopping.md) |
-| 11 | Not started | — |
+| 10 | Merged | [PR #10](https://github.com/tanakakao/robotorchan-reliability/pull/10), [Bayesian stopping guide](bayesian-stopping.md) |
+| 11 | Implemented, in review | [PR #11](https://github.com/tanakakao/robotorchan-reliability/pull/11), [systems guide](systems.md) |
 | 12 | Not started | — |
 | 13 | Not started | — |
 | 14 | Not started | — |
@@ -376,3 +376,41 @@ Phases 1–9 merged. Phase 10 is implemented on the PR branch.
   Monitoring is optional and gives no guarantee of physical accuracy.
   Phase 11 should retain common inputs across system components and
   check the dependence of component events against known solutions.
+
+## Phase 11 — 2027-01-02 UTC
+
+- Branch `phase-11-system-reliability`, main `aa4c3a36ce5e250bdb541a84a8130edbded19d96`,
+  [implementation and protocol](https://github.com/tanakakao/robotorchan-reliability/commit/e258bb5cd5bf3cfabb655d9c85fa2c5011a151a4),
+  [report](https://github.com/tanakakao/robotorchan-reliability/commit/3f516d29fa0f9dafbbee31712775a8e005c9562b).
+  [Upstream main](upstream-audit.md) remains `e0e9e33f916c583689b0339ec31466754d5769a4`.
+  No dependency or CI matrix changes.
+- Added SystemEvent in systems/events.py and public exports. Updated
+  MonteCarlo and SobolQMC in estimators/sampling.py for shared component
+  evaluations, inclusive failure logic and component counts. Added
+  system and upstream tests, README, [guide](systems.md), architecture,
+  core, sampling, audit and [benchmark plan](benchmark-plan.md#phase-11-fixed-design).
+- Python 3.12.14, torch 2.8.0+cpu, BoTorch 0.18.1, GPyTorch 1.16.
+  `python -m pytest -q tests/test_systems.py tests/test_sampling.py tests/test_core.py tests/test_upstream.py --tb=short`
+  passed 138 tests. `python -m pytest -q --tb=short` passed 418.
+  `python -m build` built sdist and wheel. With the GP-free wheel,
+  `python -m pytest -q tests --ignore=tests/test_upstream.py` passed 353
+  with two GP modules skipped and a missing NumPy warning from torch.
+  Ran README and docs Python examples, `python -m pip check`,
+  `ruff check .` and `ruff format --check .`. See [PR checks](https://github.com/tanakakao/robotorchan-reliability/pull/11/checks)
+  for hosted CI status after this commit. No GPU or notebook tests.
+- `python benchmarks/systems.py` passed all 14 case and estimator gates
+  across 3584 trials and 14680064 true inputs. Checked the [CSV](../benchmarks/systems.csv)
+  against the [JSON](../benchmarks/systems.json), including arithmetic,
+  cost, coverage and paired component counts. Replayed all 1536 Phase 4
+  trials with the shared sampling benchmark helpers. All fields except
+  elapsed time matched the earlier records and all summaries matched.
+- The correlated two-component Sobol means were 0.666728 for series
+  and 0.333381 for parallel against 2/3 and 1/3. The four-branch
+  reference was 0.00445733149 by Simpson and Gauss–Legendre integration.
+  MC and Sobol means were 0.00434589 and 0.00456810.
+- Phase 11 gates met for all four logic types, dependence preservation,
+  budgets and reference comparisons. Custom logic must be pointwise and
+  compatible with torch.vmap. The system sampling API covers deterministic
+  component models. Scalar GP and design-point methods remain scalar.
+  Phase 12 should preserve complete trajectories and check time-grid
+  refinement when assessing first passage.

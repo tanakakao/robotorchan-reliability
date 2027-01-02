@@ -20,6 +20,7 @@ from ..core import (
     ReliabilityResult,
     failure_mask,
 )
+from ..systems import SystemEvent
 
 _Diagnostics = dict[str, str | int | float | Tensor]
 _UNLIMITED = EvaluationBudget()
@@ -81,26 +82,18 @@ def _normal_points(size: int, dimension: int, stream: torch.Generator | SobolEng
     return torch.special.ndtri(unit)
 
 
-def _check_problem(problem: ReliabilityProblem) -> None:
-    if problem.n_components is not None:
-        raise ValueError("Sampling requires a scalar limit state.")
+def _check_problem(problem: ReliabilityProblem, system: SystemEvent | None = None) -> None:
+    if system is None:
+        if problem.n_components is not None:
+            raise ValueError("Sampling requires a scalar limit state or an explicit system event.")
+    else:
+        if not isinstance(system, SystemEvent):
+            raise TypeError("Expected a SystemEvent.")
+        if problem.n_components is None:
+            raise ValueError("A system event requires explicit n_components.")
+        system._check_components(problem.n_components)
     if problem.transform is None:
         raise ValueError("Provide an explicit standard-to-physical transform.")
-
-
-def _count_failures(
-    evaluator: Evaluator,
-    n: int,
-    batch_size: int,
-    dtype: torch.dtype,
-    stream: torch.Generator | SobolEngine,
-) -> int:
-    count = 0
-    for offset in range(0, n, batch_size):
-        size = min(batch_size, n - offset)
-        u = _normal_points(size, evaluator.problem.dimension, stream).to(dtype=dtype)
-        count += failure_mask(evaluator.evaluate(u, space="standard")).sum().item()
-    return count
 
 
 @dataclass(frozen=True, kw_only=True, eq=False)
@@ -133,9 +126,10 @@ class _Sampling(_SamplingOptions):
         budget: EvaluationBudget,
         n: int,
         scrambles: int | None = None,
+        system: SystemEvent | None = None,
     ) -> ReliabilityResult:
         start = perf_counter()
-        _check_problem(problem)
+        _check_problem(problem, system)
         qmc = scrambles is not None
         repeats = scrambles or 1
         total = n * repeats
@@ -149,6 +143,28 @@ class _Sampling(_SamplingOptions):
         if qmc:
             diagnostics.update(n_scrambles=repeats, points_per_scramble=n)
 
+        event = "scalar g(X) <= 0"
+        if system is not None:
+            event = "system event on shared inputs with component g_i(X) <= 0"
+            diagnostics.update(
+                n_components=problem.n_components,
+                system_rule=system.rule if isinstance(system.rule, str) else "custom",
+            )
+            if system.k is not None:
+                diagnostics["k_required_working"] = system.k
+
+        def count_failures(stream: torch.Generator | SobolEngine) -> int:
+            count = 0
+            for offset in range(0, n, self.batch_size):
+                size = min(self.batch_size, n - offset)
+                u = _normal_points(size, problem.dimension, stream).to(dtype=self.dtype)
+                failed = failure_mask(evaluator.evaluate(u, space="standard"))
+                if system is not None:
+                    component_counts.add_(failed.sum(dim=0))
+                    failed = system(failed)
+                count += failed.sum().item()
+            return count
+
         def result(
             status: Literal["success", "failed", "budget_exhausted"], pf: float | None = None
         ) -> ReliabilityResult:
@@ -161,7 +177,7 @@ class _Sampling(_SamplingOptions):
                     if qmc
                     else "IID Bernoulli trials"
                 )
-                + ", deterministic scalar g(X) <= 0, fixed sample size",
+                + f", deterministic {event}, fixed sample size",
                 stats=evaluator.stats,
                 wall_time_seconds=perf_counter() - start,
                 status=status,
@@ -179,28 +195,26 @@ class _Sampling(_SamplingOptions):
             return result("budget_exhausted")
 
         try:
+            if system is not None:
+                component_counts = torch.zeros(problem.n_components, dtype=torch.long, device="cpu")
             if qmc:
                 seeds = random.Random(self.seed).sample(range(2**32), repeats)
                 diagnostics["scramble_seeds"] = torch.tensor(seeds, dtype=torch.long, device="cpu")
                 counts = [
-                    _count_failures(
-                        evaluator,
-                        n,
-                        self.batch_size,
-                        self.dtype,
-                        SobolEngine(problem.dimension, scramble=True, seed=seed),
-                    )
+                    count_failures(SobolEngine(problem.dimension, scramble=True, seed=seed))
                     for seed in seeds
                 ]
                 failures = sum(counts)
                 diagnostics.update(_qmc_diagnostics(counts, n, self.confidence_level))
             else:
                 generator = torch.Generator(device="cpu").manual_seed(self.seed)
-                failures = _count_failures(evaluator, n, self.batch_size, self.dtype, generator)
+                failures = count_failures(generator)
                 diagnostics.update(_mc_diagnostics(failures, n, self.confidence_level))
         except Exception as exc:
             diagnostics["error"] = f"{type(exc).__name__}: {exc}"
             return result("failed")
+        if system is not None:
+            diagnostics["component_failure_counts"] = component_counts
         diagnostics["n_failures"] = failures
         return result("success", failures / total)
 
@@ -217,10 +231,14 @@ class MonteCarlo(_Sampling):
             raise ValueError("n_samples must be an integer >= 2.")
 
     def run(
-        self, problem: ReliabilityProblem, *, budget: EvaluationBudget = _UNLIMITED
+        self,
+        problem: ReliabilityProblem,
+        *,
+        budget: EvaluationBudget = _UNLIMITED,
+        system: SystemEvent | None = None,
     ) -> ReliabilityResult:
-        """Estimate P(g(X) <= 0) with exactly n_samples true evaluations on success."""
-        return self._run(problem, budget, self.n_samples)
+        """Estimate scalar or system failure with n_samples shared draws."""
+        return self._run(problem, budget, self.n_samples, system=system)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -239,9 +257,13 @@ class SobolQMC(_Sampling):
             raise ValueError("n_scrambles must be an integer in [2, 2**32].")
 
     def run(
-        self, problem: ReliabilityProblem, *, budget: EvaluationBudget = _UNLIMITED
+        self,
+        problem: ReliabilityProblem,
+        *,
+        budget: EvaluationBudget = _UNLIMITED,
+        system: SystemEvent | None = None,
     ) -> ReliabilityResult:
-        """Estimate P(g(X) <= 0) using n_scrambles * points_per_scramble points."""
+        """Estimate scalar or system failure with independent scrambled nets."""
         if problem.dimension > SobolEngine.MAXDIM:
             raise ValueError("Problem dimension exceeds the Sobol engine limit.")
-        return self._run(problem, budget, self.points_per_scramble, self.n_scrambles)
+        return self._run(problem, budget, self.points_per_scramble, self.n_scrambles, system=system)

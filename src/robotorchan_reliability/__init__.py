@@ -29,6 +29,7 @@ from .estimators import (
 )
 from .linear_normal import LinearNormalResult, linear_limit_state, linear_normal
 from .surrogate import BoTorchSurrogate, GaussianPrediction
+from .systems import SystemEvent
 
 __all__ = [
     "AKMCS",
@@ -52,6 +53,7 @@ __all__ = [
     "Rosenblatt",
     "SobolQMC",
     "SubsetSimulation",
+    "SystemEvent",
     "expected_feasibility",
     "failure_mask",
     "linear_limit_state",

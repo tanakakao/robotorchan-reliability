@@ -203,3 +203,27 @@ the settings before the comparison. Use one CPU float64 thread.
   comparisons. For R acquired batches require 16 + 2R + 512 true points
   and 128R + 1024 surrogate points plus 256(R+1) if monitored, before
   post-run diagnostics. Fixed runs must use all four batches.
+
+## Phase 11 fixed design
+
+Use the Phase 4 CPU float64 protocol with 256 paired seeds 11000–11255
+per case. Use 4096 points per method and seed, IID MC or eight independent
+512-point scrambled Sobol nets. Set batch size 512, level 0.95, unit true
+cost, no fitting or surrogates. Record system and component counts. For
+each case and estimator require all runs to succeed with eight calls,
+4096 true points and zero surrogate points. Require absolute mean bias
+within 4√(p(1−p)/(4096 × 256)) and interval coverage of at least 90% for
+MC and 95% for QMC. Report RMSE, zero rates, interval widths and paired
+bootstrap differences as in Phase 4.
+
+- Independent standard normal inputs with margins 0.5 − Xᵢ. Test series
+  and parallel with three components, two required working out of four,
+  and F₁ OR (F₂ AND F₃) with three. Use exact independent event algebra.
+- Standard Gaussian pair with correlation 0.5 and margins −Xᵢ. Test
+  series and parallel against the Gaussian quadrant formula.
+- Four-branch series with independent standard normals. Let U and V be
+  the sum and difference divided by √2. Use both signs in 3 + 0.2V² ± U
+  and √2(3 ± V). Integrate over V conditional on |V| < 3 and add the
+  outside mass. Require composite Simpson integration on 2048 and 4096
+  panels and a separate 32-node Gauss–Legendre rule to agree within
+  1e−13. Use the finer Simpson value as the reference.

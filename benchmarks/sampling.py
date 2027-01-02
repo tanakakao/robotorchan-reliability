@@ -42,15 +42,16 @@ CASES = {
 }
 
 
-def rows():
-    for name, (problem, _) in CASES.items():
-        for seed in range(SEED, SEED + REPEATS):
+def rows(cases, seed_start, systems):
+    for name, (problem, _) in cases.items():
+        system = systems[name] if systems is not None else None
+        for seed in range(seed_start, seed_start + REPEATS):
             options = dict(seed=seed, batch_size=BATCH, confidence_level=LEVEL)
             for method in (
                 MonteCarlo(n_samples=N, **options),
                 SobolQMC(n_scrambles=SCRAMBLES, points_per_scramble=N // SCRAMBLES, **options),
             ):
-                result = method.run(problem, budget=EvaluationBudget(max_true=N))
+                result = method.run(problem, budget=EvaluationBudget(max_true=N), system=system)
                 data = result.diagnostics
                 row = dict(
                     case=name,
@@ -70,6 +71,8 @@ def rows():
                 if result.pf is not None:
                     lo, hi = data["confidence_interval"].tolist()
                     row.update(pf=result.pf.item(), lower=lo, upper=hi)
+                    if system is not None:
+                        row["component_counts"] = data["component_failure_counts"].tolist()
                 yield row
 
 
@@ -82,8 +85,16 @@ def summarize(group, truth, rare):
     bias = statistics.mean(errors)
     threshold = 4 * math.sqrt(truth * (1 - truth) / (N * REPEATS))
     min_coverage = 0.90 if group[0]["estimator"] == "monte_carlo" else 0.95
+    calls = (
+        math.ceil(N / BATCH)
+        if group[0]["estimator"] == "monte_carlo"
+        else SCRAMBLES * math.ceil(N / SCRAMBLES / BATCH)
+    )
     valid = len(ok) == REPEATS and all(
-        row["n_true"] == row["cost"] == N and row["n_surrogate"] == 0 and row["upper"] > 0
+        row["n_true"] == row["cost"] == N
+        and row["n_surrogate"] == 0
+        and row["upper"] > 0
+        and row["calls"] == calls
         for row in ok
     )
     return dict(
@@ -117,7 +128,7 @@ def paired_errors(results, case, truth):
     return dict(mean=statistics.fmean(differences), bootstrap_95=[quantiles[0], quantiles[-1]])
 
 
-def main():
+def run_study(cases, *, stem, seed_start, systems=None, descriptive=(), reference=None):
     torch.set_num_threads(1)
     metadata = dict(
         commit=subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=OUTPUT, text=True).strip(),
@@ -127,35 +138,37 @@ def main():
         device="cpu",
         threads=torch.get_num_threads(),
         dtype="float64",
-        seed_start=SEED,
+        seed_start=seed_start,
         repeats=REPEATS,
         n=N,
         batch_size=BATCH,
         scrambles=SCRAMBLES,
         confidence_level=LEVEL,
     )
-    results = list(rows())
+    if reference is not None:
+        metadata["reference"] = reference
+    results = list(rows(cases, seed_start, systems))
     fields = [*dict.fromkeys(k for row in results for k in row)]
-    with (OUTPUT / "sampling.csv").open("w", newline="") as file:
+    with (OUTPUT / f"{stem}.csv").open("w", newline="") as file:
         writer = csv.DictWriter(file, fieldnames=fields, lineterminator="\n")
         writer.writeheader()
         writer.writerows(results)
     summary = {}
-    for name, (_, truth) in CASES.items():
+    for name, (_, truth) in cases.items():
         for method in ("monte_carlo", "scrambled_sobol"):
             group = [r for r in results if r["case"] == name and r["estimator"] == method]
-            summary[f"{name}/{method}"] = summarize(group, truth, name == "rare")
-    paired = {name: paired_errors(results, name, truth) for name, (_, truth) in CASES.items()}
+            summary[f"{name}/{method}"] = summarize(group, truth, name in descriptive)
+    paired = {name: paired_errors(results, name, truth) for name, (_, truth) in cases.items()}
     report = json.dumps(
         dict(metadata=metadata, results=summary, paired_mae_mc_minus_qmc=paired),
         indent=2,
         allow_nan=False,
     )
-    (OUTPUT / "sampling.json").write_text(report + "\n")
+    (OUTPUT / f"{stem}.json").write_text(report + "\n")
     print(report)
     if not all(case["passed"] for case in summary.values()):
-        raise SystemExit("Phase 4 acceptance gate failed. Inspect sampling.csv.")
+        raise SystemExit(f"Acceptance gate failed. Inspect {stem}.csv.")
 
 
 if __name__ == "__main__":
-    main()
+    run_study(CASES, stem="sampling", seed_start=SEED, descriptive=("rare",))
