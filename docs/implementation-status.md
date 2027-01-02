@@ -1,14 +1,14 @@
 # Implementation status
 
-Phases 1–3 merged. Phase 4 is implemented on the PR branch.
+Phases 1–4 merged. Phase 5 is implemented on the PR branch.
 
 | Phase | Status | Evidence |
 |---|---|---|
 | 1 | Merged | [PR #1](https://github.com/tanakakao/robotorchan-reliability/pull/1), [audit](upstream-audit.md), [comparisons](research-survey.md) |
 | 2 | Merged | [PR #2](https://github.com/tanakakao/robotorchan-reliability/pull/2), [transforms](transforms.md) |
 | 3 | Merged | [PR #3](https://github.com/tanakakao/robotorchan-reliability/pull/3), [core guide](core.md) |
-| 4 | Implemented, in review | [PR #4](https://github.com/tanakakao/robotorchan-reliability/pull/4), [sampling guide](sampling.md) |
-| 5 | Not started | — |
+| 4 | Merged | [PR #4](https://github.com/tanakakao/robotorchan-reliability/pull/4), [sampling guide](sampling.md) |
+| 5 | Implemented, in review | [PR #5](https://github.com/tanakakao/robotorchan-reliability/pull/5), [design points](design-point.md) |
 | 6 | Not started | — |
 | 7 | Not started | — |
 | 8 | Not started | — |
@@ -160,3 +160,36 @@ Phases 1–3 merged. Phase 4 is implemented on the PR branch.
   scramble errors. Phase 5 can reuse the scalar evaluator and compare FORM
   against the exact linear reference. Keep design-point distances separate
   from generalized indices of estimated probabilities.
+
+## Phase 5 — 2027-01-02 UTC
+
+- Branch `phase-5-form-sorm`, base `d450295c1af0043146c20a043fb4d133486524c7`,
+  [implementation](https://github.com/tanakakao/robotorchan-reliability/commit/cd2a22ac61ffed76bdfd97b98484109ddf872b7d),
+  [benchmark report](../benchmarks/design_point.json). Upstream main
+  `9b2ffef3100dd5e1a2cfd838872787358e16fbea` unchanged. No new dependencies.
+- Added FORM and experimental SORM in estimators/design_point.py and
+  package exports. Updated README, architecture, audit, benchmark plan,
+  [theory and usage](design-point.md), tests/test_design_point.py and
+  tests/test_upstream.py. Shared evaluation budget includes rejected trials.
+- Python 3.12.14, torch 2.8.0+cpu. `python -m pytest -q tests/test_design_point.py`
+  passed 53 tests. `python -m pytest -q` passed 203. After installing the
+  built wheel without GP dependencies, `python -m pytest -q tests --ignore=tests/test_upstream.py`
+  passed 195 (existing PyTorch warning about missing NumPy).
+  `ruff check .`, `ruff format --check .`, `python -m pip check`,
+  `python -m build` and Python examples in README and docs passed.
+  See [PR checks](https://github.com/tanakakao/robotorchan-reliability/pull/5/checks)
+  for hosted CI. No GPU or notebook tests.
+- Linear β errors met 1e−12 absolute tolerance. A near-origin sign
+  ambiguity in the initial implementation was fixed and tested at ±1e−9.
+  On tanh(2 − u) raw HLRF reached a numerically zero gradient. Stabilized
+  HLRF found β = 2 in 18 evaluations. Ambiguous equal-distance modes and
+  invalid correction factors produce no probability.
+- `python benchmarks/design_point.py` passed the deterministic gates.
+  `python examples/compare_sorm.py` with isolated OpenTURNS 1.28 agreed
+  within 2e−18 in Pf. Against conditional quadrature at k = 0.4 the
+  relative errors were +53.61% (FORM) and +3.57% (Breitung).
+- Phase 5 gates met for linear references, finite differences, curvature
+  and explicit non-convergence. SORM remains experimental. The local
+  search cannot certify a global minimum or find every failure component.
+  Phase 6 may use successful standard-space points for proposals while
+  checking support, multi-region sensitivity and independent estimation.

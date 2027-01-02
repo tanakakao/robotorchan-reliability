@@ -108,3 +108,21 @@ bounds and replicated benchmarks. A zero estimate does not establish safety.
 
 See [architecture](docs/architecture.md), [public API audit](docs/upstream-audit.md),
 [external comparisons](docs/research-survey.md) and [status](docs/implementation-status.md).
+
+## Local reliability approximations
+
+```python
+from robotorchan_reliability import FORM, SORM, ReliabilityProblem
+
+problem = ReliabilityProblem(2, lambda x: 3 - x[0] + 0.2 * x[1].square(), transform=lambda u: u)
+for solver in (FORM(), SORM()):
+    result = solver.run(problem)
+    if result.converged:
+        print(result.estimator, result.diagnostics["form_beta"].item(), result.pf.item())
+    else:
+        print(result.status, result.diagnostics["error"])
+```
+
+[FORM and experimental SORM](docs/design-point.md) require a smooth scalar
+boundary. The guide covers multiple starts, signed indices, curvature
+conventions, budgets, convergence diagnostics and comparisons with quadrature.

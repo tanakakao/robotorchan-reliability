@@ -1,0 +1,212 @@
+{
+  "metadata": {
+    "commit": "cd2a22ac61ffed76bdfd97b98484109ddf872b7d",
+    "python": "3.12.14",
+    "torch": "2.8.0+cpu",
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "device": "cpu",
+    "dtype": "float64",
+    "threads": 1,
+    "tolerance": 1e-07,
+    "max_iterations": 80,
+    "max_backtracks": 20,
+    "seed": null
+  },
+  "cases": [
+    {
+      "k": 0.0,
+      "reference": 0.0013498980316300959,
+      "refinement_change": 0.0,
+      "methods": {
+        "hlrf": {
+          "status": "success",
+          "n_true": 2,
+          "n_surrogate": 0,
+          "cost": 2.0,
+          "seconds": 0.0041040680007427,
+          "converged": true,
+          "error": null,
+          "pf": 0.001349898031630094,
+          "relative_error": -1.4432899320127035e-15,
+          "beta": 3.0,
+          "residual": 0.0,
+          "stationarity": 0.0,
+          "iterations": 1,
+          "design_point": [
+            3.0,
+            -0.0
+          ]
+        },
+        "ihlrf": {
+          "status": "success",
+          "n_true": 2,
+          "n_surrogate": 0,
+          "cost": 2.0,
+          "seconds": 0.0009609009994164808,
+          "converged": true,
+          "error": null,
+          "pf": 0.001349898031630094,
+          "relative_error": -1.4432899320127035e-15,
+          "beta": 3.0,
+          "residual": 0.0,
+          "stationarity": 0.0,
+          "iterations": 1,
+          "design_point": [
+            3.0,
+            0.0
+          ]
+        },
+        "sorm_breitung": {
+          "status": "success",
+          "n_true": 2,
+          "n_surrogate": 0,
+          "cost": 2.0,
+          "seconds": 0.004760840000017197,
+          "converged": true,
+          "error": null,
+          "pf": 0.001349898031630094,
+          "relative_error": -1.4432899320127035e-15,
+          "beta": 3.0,
+          "residual": 0.0,
+          "stationarity": 0.0,
+          "iterations": 1,
+          "design_point": [
+            3.0,
+            0.0
+          ],
+          "curvature": 0.0
+        }
+      }
+    },
+    {
+      "k": 0.4,
+      "reference": 0.0008787684577853796,
+      "refinement_change": 0.0,
+      "methods": {
+        "hlrf": {
+          "status": "success",
+          "n_true": 2,
+          "n_surrogate": 0,
+          "cost": 2.0,
+          "seconds": 0.001603552998858504,
+          "converged": true,
+          "error": null,
+          "pf": 0.001349898031630094,
+          "relative_error": 0.536124811570988,
+          "beta": 3.0,
+          "residual": 0.0,
+          "stationarity": 0.0,
+          "iterations": 1,
+          "design_point": [
+            3.0,
+            -0.0
+          ]
+        },
+        "ihlrf": {
+          "status": "success",
+          "n_true": 2,
+          "n_surrogate": 0,
+          "cost": 2.0,
+          "seconds": 0.0009963480006263126,
+          "converged": true,
+          "error": null,
+          "pf": 0.001349898031630094,
+          "relative_error": 0.536124811570988,
+          "beta": 3.0,
+          "residual": 0.0,
+          "stationarity": 0.0,
+          "iterations": 1,
+          "design_point": [
+            3.0,
+            0.0
+          ]
+        },
+        "sorm_breitung": {
+          "status": "success",
+          "n_true": 2,
+          "n_surrogate": 0,
+          "cost": 2.0,
+          "seconds": 0.0012511980003182543,
+          "converged": true,
+          "error": null,
+          "pf": 0.00091010106726441,
+          "relative_error": 0.03565513668753306,
+          "beta": 3.0,
+          "residual": 0.0,
+          "stationarity": 0.0,
+          "iterations": 1,
+          "design_point": [
+            3.0,
+            0.0
+          ],
+          "curvature": 0.4
+        }
+      }
+    },
+    {
+      "k": -0.1,
+      "reference": 0.0016349422756511678,
+      "refinement_change": 0.0,
+      "methods": {
+        "hlrf": {
+          "status": "success",
+          "n_true": 2,
+          "n_surrogate": 0,
+          "cost": 2.0,
+          "seconds": 0.0013131069990777178,
+          "converged": true,
+          "error": null,
+          "pf": 0.001349898031630094,
+          "relative_error": -0.17434514249596123,
+          "beta": 3.0,
+          "residual": 0.0,
+          "stationarity": 0.0,
+          "iterations": 1,
+          "design_point": [
+            3.0,
+            -0.0
+          ]
+        },
+        "ihlrf": {
+          "status": "success",
+          "n_true": 2,
+          "n_surrogate": 0,
+          "cost": 2.0,
+          "seconds": 0.0009463120004511438,
+          "converged": true,
+          "error": null,
+          "pf": 0.001349898031630094,
+          "relative_error": -0.17434514249596123,
+          "beta": 3.0,
+          "residual": 0.0,
+          "stationarity": 0.0,
+          "iterations": 1,
+          "design_point": [
+            3.0,
+            0.0
+          ]
+        },
+        "sorm_breitung": {
+          "status": "success",
+          "n_true": 2,
+          "n_surrogate": 0,
+          "cost": 2.0,
+          "seconds": 0.0014376589988387423,
+          "converged": true,
+          "error": null,
+          "pf": 0.0016134367470884731,
+          "relative_error": -0.013153692875260359,
+          "beta": 3.0,
+          "residual": 0.0,
+          "stationarity": 0.0,
+          "iterations": 1,
+          "design_point": [
+            3.0,
+            0.0
+          ],
+          "curvature": -0.1
+        }
+      }
+    }
+  ]
+}

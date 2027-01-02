@@ -10,10 +10,12 @@ from .core import (
     failure_mask,
 )
 from .distributions import GaussianCopula, Rosenblatt, nataf_correlation
-from .estimators import MonteCarlo, SobolQMC
+from .estimators import FORM, SORM, MonteCarlo, SobolQMC
 from .linear_normal import LinearNormalResult, linear_limit_state, linear_normal
 
 __all__ = [
+    "FORM",
+    "SORM",
     "BudgetExceeded",
     "EvaluationBudget",
     "EvaluationStats",

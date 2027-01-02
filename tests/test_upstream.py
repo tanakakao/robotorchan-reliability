@@ -178,3 +178,29 @@ def test_mc_matches_upstream_interior_wilson_interval():
     torch.testing.assert_close(
         actual.diagnostics["confidence_interval"], reference.confidence_interval, atol=1e-14, rtol=0
     )
+
+
+def test_design_point_gradient_matches_public_local_sensitivity():
+    from robotorchan.sensitivity import local_sensitivity
+
+    from robotorchan_reliability import FORM, GaussianCopula, ReliabilityProblem
+
+    a = torch.tensor([2.0, -1.0], dtype=torch.double)
+    transform = GaussianCopula(
+        [Normal(a.new_tensor(1), a.new_tensor(2)), Normal(a.new_tensor(-2), a.new_tensor(3))],
+        latent_correlation=a.new_tensor([[1, 0.25], [0.25, 1]]),
+    )
+
+    def physical(x):
+        return linear_limit_state(x, a, a.new_tensor(7))
+
+    problem = ReliabilityProblem(2, physical, transform=transform.to_physical)
+    result = FORM().run(problem)
+    assert result.converged
+    for method in ("autograd", "finite_difference"):
+        reference = local_sensitivity(
+            lambda u: physical(transform.to_physical(u)),
+            result.diagnostics["design_point"],
+            method=method,
+        )
+        torch.testing.assert_close(result.diagnostics["gradient"], reference, atol=1e-10, rtol=0)
