@@ -24,7 +24,7 @@ Names are proposals, not claims about existing APIs. Add modules only when imple
 
 ## Adopted boundary
 
-The tree above is a roadmap. The only implemented module is
+The tree above is a roadmap. The first implemented module was
 `linear_normal.py`, exported at the package root. The deterministic evaluator
 and closed-form reference share tensor validation. The [derivation and API](../README.md)
 use Cholesky and log_ndtr directly. The specialized frozen result carries
@@ -50,3 +50,19 @@ failure raises before returning. Timing excludes any explicit device synchroniza
   implementations are vendored. Hatchling builds src-layout wheels with a
   py.typed marker. The dev extra adds pytest, Ruff and build for checks only.
   CPU CI tests core on Python 3.11–3.13 and the wheel and integration on 3.12.
+
+## Phase 2 input layer
+
+`distributions/transforms.py` uses scalar PyTorch laws, with separate entry
+points for fixed marginals and sequential conditional distributions.
+`distributions/nataf.py` converts physical correlations into parameters for
+the Gaussian copula. These modules have no sampler, estimator, GP dependency
+or global RNG. They receive coordinates from callers. Phase 3 evaluators
+can compose `to_physical` with a limit state. See [contracts](transforms.md).
+
+Rechecked robotorchan main `047f260cd6910b70917e6398c322eb52e1f768ae`.
+Its dependency bounds and CI matrix are unchanged. The public
+`robotorchan.uq.sample_inputs` generates samples and clamps normal
+quantile inputs. We need both directions, explicit tail failures and
+Jacobian information. The optional test compares the new transform with
+two calls to that sampler using the same 64 scrambled Sobol points (seed 72).
