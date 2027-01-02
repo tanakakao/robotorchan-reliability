@@ -66,3 +66,13 @@ Its dependency bounds and CI matrix are unchanged. The public
 quantile inputs. We need both directions, explicit tail failures and
 Jacobian information. The optional test compares the new transform with
 two calls to that sampler using the same 64 scrambled Sobol points (seed 72).
+
+## Phase 3 evaluation layer
+
+[Core](core.md) has three responsibilities. ReliabilityProblem binds physical
+margins, deterministic design and an optional coordinate transform. Evaluator
+dispatches true or surrogate callbacks against a fixed EvaluationBudget and
+exposes EvaluationStats snapshots. ReliabilityResult carries the estimator's
+probability, diagnostics and status. The public failure_mask fixes the inclusive
+event across methods. Future estimators supply their own sampling, uncertainty
+and convergence rules. Phase 3 adds no sampling or model dependencies.

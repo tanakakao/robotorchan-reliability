@@ -12,7 +12,7 @@ does not identify this revision. PyPI returned 404 for robotorchan.
 After the [core install](../README.md), run
 
 ```sh
-python -m pip install -e ".[dev,gp]" "robotorchan @ git+https://github.com/tanakakao/robotorchan.git@047f260cd6910b70917e6398c322eb52e1f768ae"
+python -m pip install -e ".[dev,gp]" "robotorchan @ git+https://github.com/tanakakao/robotorchan.git@9b2ffef3100dd5e1a2cfd838872787358e16fbea"
 python -m pip check
 python -m pytest -q tests/test_upstream.py
 ```
@@ -53,3 +53,20 @@ BoTorch 0.18.1 (MIT), [GPyTorch 1.16](https://pypi.org/project/gpytorch/1.16/)
 (MIT), linear_operator 0.6.2 and robotorchan 0.1.0 (BSD-3-Clause).
 No claim of testing every resolver combination. Re-audit before updating
 the integration SHA, especially event direction and shape assumptions.
+
+## Phase 3 recheck — 2027-01-02 UTC
+
+Updated the reproduction command and CI to [robotorchan main
+9b2ffef](https://github.com/tanakakao/robotorchan/tree/9b2ffef3100dd5e1a2cfd838872787358e16fbea).
+The dependency ranges, Python CI matrix, public CostBudget and UQ threshold
+semantics remain unchanged from the Phase 1 audit. Study trial inspection and
+visualization updates do not supply pointwise reliability accounting.
+All previous integration checks passed before adding Phase 3.
+
+The additional test evaluates the latent posterior mean of models.SingleTaskGP
+on two points with gradients and a true limit state on one point. At unit
+prices of 0.25 and 5 respectively, workflow.CostBudget.record accepts the
+aggregate charge of 5.5, leaving 0.5 from an initial 6. The upstream workflow
+ledger supports pending experiments and records overspending. The core
+requires hard point and cost limits before dispatch, including without GP
+dependencies. It leaves reservation and settlement to orchestration.
