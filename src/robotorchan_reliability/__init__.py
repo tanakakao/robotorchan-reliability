@@ -13,6 +13,7 @@ from .distributions import GaussianCopula, Rosenblatt, nataf_correlation
 from .estimators import (
     FORM,
     SORM,
+    GPFailureProbability,
     ImportanceSampling,
     LineSampling,
     MonteCarlo,
@@ -20,15 +21,19 @@ from .estimators import (
     SubsetSimulation,
 )
 from .linear_normal import LinearNormalResult, linear_limit_state, linear_normal
+from .surrogate import BoTorchSurrogate, GaussianPrediction
 
 __all__ = [
     "FORM",
     "SORM",
+    "BoTorchSurrogate",
     "BudgetExceeded",
     "EvaluationBudget",
     "EvaluationStats",
     "Evaluator",
+    "GPFailureProbability",
     "GaussianCopula",
+    "GaussianPrediction",
     "ImportanceSampling",
     "LineSampling",
     "LinearNormalResult",

@@ -244,3 +244,65 @@ def test_subset_initial_threshold_against_public_input_sampler():
         expected = problem.limit_state(u).sort().values[method.min_chains - 1]
         first = info["threshold"][info["replicate"] == index][0]
         torch.testing.assert_close(first, expected, rtol=0, atol=1e-13)
+
+
+def test_robotorchan_latent_integration_and_validation():
+    from statistics import NormalDist
+
+    from robotorchan.models import SingleTaskGP
+    from robotorchan.uq import threshold_probability
+    from robotorchan.visualization import prepare_calibration_data
+
+    from robotorchan_reliability import (
+        BoTorchSurrogate,
+        GaussianCopula,
+        GPFailureProbability,
+        ReliabilityProblem,
+    )
+
+    x = torch.linspace(0, 1, 8, dtype=torch.double)[:, None]
+    law = Uniform(x[0, 0], x[-1, 0])
+    problem = ReliabilityProblem(
+        1, lambda x: 0.7 - x[..., 0], transform=GaussianCopula([law]).to_physical
+    )
+    model = SingleTaskGP(x, 0.7 - x).eval()
+    valid = x.new_tensor([[0.19], [0.38], [0.61], [0.79]])
+    adapter = BoTorchSurrogate(model)
+    result = GPFailureProbability(n_samples=512, batch_size=128, seed=303).run(
+        problem, surrogate=adapter, validation_points=valid
+    )
+    assert result.n_true == 4 and result.n_surrogate == 516
+    upstream = threshold_probability(model, law, 0, 512, upper=False, seed=303, predictive=True)
+    torch.testing.assert_close(result.pf, upstream.probability, rtol=0, atol=1e-12)
+    torch.testing.assert_close(
+        result.diagnostics["integration_standard_error"],
+        upstream.standard_error,
+        rtol=0,
+        atol=1e-12,
+    )
+    pred = adapter.predict(valid)
+    half_width = NormalDist().inv_cdf(0.975) * pred.variance.sqrt()
+    calibration = prepare_calibration_data(
+        problem.limit_state(valid),
+        (pred.mean - half_width)[None],
+        (pred.mean + half_width)[None],
+        x.new_tensor([0.95]),
+    )
+    assert result.diagnostics["validation_coverage"] == calibration.series[1].y[0]
+
+
+def test_fitted_robotorchan_gp_joint_draws_with_small_latent_variance():
+    from robotorchan.models import SingleTaskGP
+
+    from robotorchan_reliability import BoTorchSurrogate
+
+    x = torch.linspace(0, 1, 12, dtype=torch.double)[:, None]
+    with torch.random.fork_rng(devices=[]):
+        torch.manual_seed(77)
+        model = SingleTaskGP(x, 0.73 - x, train_Yvar=torch.full_like(x, 1e-6))
+        model.fit()
+    points = torch.rand((256, 1), generator=torch.Generator().manual_seed(77), dtype=torch.double)
+    pred = BoTorchSurrogate(model.eval()).predict(points, n_paths=64, path_seed=78)
+    assert pred.samples.shape == (64, 256)
+    assert (pred.mean - (0.73 - points[:, 0])).abs().max() < 0.005
+    assert (pred.variance > 0).all() and pred.variance.max() < 1e-4
