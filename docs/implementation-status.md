@@ -1,12 +1,12 @@
 # Implementation status
 
-Phase 1 merged. Phase 2 is implemented on the PR branch.
+Phases 1 and 2 merged. Phase 3 is implemented on the PR branch.
 
 | Phase | Status | Evidence |
 |---|---|---|
 | 1 | Merged | [PR #1](https://github.com/tanakakao/robotorchan-reliability/pull/1), [audit](upstream-audit.md), [comparisons](research-survey.md) |
-| 2 | Implemented, in review | [PR #2](https://github.com/tanakakao/robotorchan-reliability/pull/2), [transforms](transforms.md) |
-| 3 | Not started | — |
+| 2 | Merged | [PR #2](https://github.com/tanakakao/robotorchan-reliability/pull/2), [transforms](transforms.md) |
+| 3 | Implemented, in review | [PR #3](https://github.com/tanakakao/robotorchan-reliability/pull/3), [core guide](core.md) |
 | 4 | Not started | — |
 | 5 | Not started | — |
 | 6 | Not started | — |
@@ -99,3 +99,35 @@ Phase 1 merged. Phase 2 is implemented on the PR branch.
   limited to Normal, LogNormal and Uniform. Rosenblatt requires caller-supplied
   conditional laws. No GPU or notebook tests. Phase 3 can compose the physical
   transform with the inclusive limit state and account for actual evaluations.
+
+## Phase 3 — 2027-01-02 UTC
+
+- Branch `phase-3-core`, implementation
+  [0aabbe3](https://github.com/tanakakao/robotorchan-reliability/commit/0aabbe3cdb0ee4c1a494eb11eb88a05bc4b30495),
+  base `12be54bd5b4d9fa1344b1cb7063396c69bd0a833`. Updated CI's upstream
+  integration to `9b2ffef3100dd5e1a2cfd838872787358e16fbea` after running
+  the existing 63 tests on that revision. No new package dependencies.
+- Added ReliabilityProblem, failure_mask, Evaluator, EvaluationBudget,
+  EvaluationStats, BudgetExceeded and ReliabilityResult in the core package
+  and root exports. Updated tests/test_core.py, tests/test_upstream.py,
+  README, architecture, core guide and upstream audit.
+- Local Python 3.12.14, torch 2.8.0+cpu. `pytest -q tests/test_core.py tests/test_upstream.py --tb=short`
+  passed 54 tests (48 core and 6 integration). `python -m pytest -q` passed
+  112. `ruff check .`, `ruff format --check .`, `python -m pip check` and
+  `python -m build` passed. The built wheel passed 106 tests via
+  `python -m pytest -q tests --ignore=tests/test_upstream.py` without GP
+  dependencies, with the existing torch warning about missing NumPy.
+  Executed all Python examples in README, docs/core.md and docs/transforms.md.
+  Hosted status at writing is pending on [PR checks](https://github.com/tanakakao/robotorchan-reliability/pull/3/checks).
+- The exact two-state example gives Pf = 0.2, β = 0.8416212335729143
+  (absolute tolerance 1e−14), two points, one call and cost 3. The
+  correlated linear margin has gradient (−3.25, √8.4375) at the standard
+  origin and design derivative 1. Its standardized margin agrees with
+  Phase 1 within 1e−14. The optional GP test charges 5.5 for one true
+  and two surrogate points and retains input gradients.
+- Phase 3 gates met for signs, shapes, exceptions, gradients and counts.
+  Accounting is sequential with fixed per-point prices. A dispatched
+  batch is charged even on model error. No GPU or notebook checks.
+  Phase 4 can use the snapshots with estimator-specific interval metadata,
+  including one-sided bounds for zero observed failures. Component event
+  aggregation remains in Phase 11.
