@@ -103,3 +103,11 @@ Do not rank these results against Phase 6 at a different budget.
   2000 points per level, probability target 0.1 and proposal range 2.
   Report dispersion and actual counts descriptively. Kernels and random
   streams differ. The analytic value remains the reference.
+
+### Post-hoc sensitivity check
+
+After the primary run, repeat the β = 6 problem (largest observed absolute
+relative bias) with 8000 points and at least 800 chains per level, four times
+the maximum budget. Keep the same outer seeds and every other setting. Report
+the paired change relative to truth and its across-pair standard error.
+This exploratory comparison does not change the original acceptance gates.

@@ -106,3 +106,15 @@ Gaussian proposal and tests a strict inequality. No line sampler was found.
 Our GP-independent implementation needs Gaussian mixtures, inclusive events,
 evaluation budgets and explicit endpoint diagnostics. It shares the core
 sampler with MC and QMC. No third-party solver or private API is used.
+
+## Phase 7 recheck — 2027-01-02 UTC
+
+Upstream main remains `9b2ffef3100dd5e1a2cfd838872787358e16fbea`. Python,
+torch and BoTorch bounds and the CPU matrix are unchanged. Inspected the
+exports in robotorchan.uq and searched the source for subset simulation,
+conditional MCMC and pCN. No public subset simulator was found.
+`uq.sample_inputs` supplies the initial IID comparison. For both replicate
+seeds from seed 99, the 32nd smallest margin 5 − x of 256 standard normals
+matches our first threshold within 1e−13. See tests/test_upstream.py.
+Conditional chains need their own generator state, rejection accounting
+and repeated-state handling. Public PyTorch operations suffice.
