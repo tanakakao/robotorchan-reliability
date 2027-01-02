@@ -1,0 +1,140 @@
+{
+  "metadata": {
+    "commit": "59bdc1c15118374823be5f450fa5de7f121bbb88",
+    "torch": "2.8.0+cpu",
+    "python": "3.12.14",
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "device": "cpu",
+    "dtype": "float64",
+    "threads": 1,
+    "max_true": 289600,
+    "seeds": [
+      7000,
+      7031
+    ],
+    "n_samples": 2000,
+    "min_chains": 200,
+    "n_replicates": 8,
+    "max_levels": 20,
+    "batch_size": 1024,
+    "proposal_scale": 0.5,
+    "confidence_level": 0.95
+  },
+  "results": {
+    "tilted4": {
+      "passed": true,
+      "failed": 0,
+      "truth": 3.1671241833119965e-05,
+      "mean_pf": 3.294795606796876e-05,
+      "relative_bias": 0.040311467468688855,
+      "pf_quartiles": [
+        3.1020505078125006e-05,
+        3.2895020468750016e-05,
+        3.507007036445313e-05
+      ],
+      "rmse": 2.8824635407789868e-06,
+      "zero_rate": 0.0,
+      "sd": 2.625649526071516e-06,
+      "rms_se": 2.9249818345674328e-06,
+      "se_to_sd": 1.114003146849449,
+      "reference_inclusion": 1,
+      "mean_width": 0.48019434361602825,
+      "mean_acceptance": 0.4433492466725588,
+      "min_acceptance": 0.2544444444444444,
+      "mean_levels": 5.0,
+      "mean_cost": 73591.875
+    },
+    "linear5": {
+      "passed": true,
+      "failed": 0,
+      "truth": 2.866515718791946e-07,
+      "mean_pf": 3.0151855344137585e-07,
+      "relative_bias": 0.0518642945675063,
+      "pf_quartiles": [
+        2.790784946777345e-07,
+        2.986568188046876e-07,
+        3.2153351306835946e-07
+      ],
+      "rmse": 4.095484780080067e-08,
+      "zero_rate": 0.0,
+      "sd": 3.8771754502692335e-08,
+      "rms_se": 3.75489461853887e-08,
+      "se_to_sd": 0.9684613623245055,
+      "reference_inclusion": 1,
+      "mean_width": 0.48016169717851376,
+      "mean_acceptance": 0.36448411417468535,
+      "min_acceptance": 0.14952751528627015,
+      "mean_levels": 7.00390625,
+      "mean_cost": 102431.03125
+    },
+    "linear6": {
+      "passed": true,
+      "failed": 0,
+      "truth": 9.865876450377012e-10,
+      "mean_pf": 1.0659019152224964e-09,
+      "relative_bias": 0.08039252324284307,
+      "pf_quartiles": [
+        9.557026858927125e-10,
+        1.051557785797692e-09,
+        1.1500356015216779e-09
+      ],
+      "rmse": 1.7120275084460767e-10,
+      "zero_rate": 0.0,
+      "sd": 1.5414991761667424e-10,
+      "rms_se": 1.7995262281698828e-10,
+      "se_to_sd": 1.167387083945629,
+      "reference_inclusion": 1,
+      "mean_width": 0.4801613967258622,
+      "mean_acceptance": 0.29373639990896877,
+      "min_acceptance": 0.08231368186874305,
+      "mean_levels": 9.5703125,
+      "mean_cost": 139328.96875
+    },
+    "two_tails": {
+      "passed": true,
+      "failed": 0,
+      "truth": 5.733031437583892e-07,
+      "mean_pf": 5.96909403405157e-07,
+      "relative_bias": 0.04117587685288604,
+      "pf_quartiles": [
+        5.580180939764651e-07,
+        5.79264086786133e-07,
+        6.364541721914064e-07
+      ],
+      "rmse": 6.614240402024653e-08,
+      "zero_rate": 0.0,
+      "sd": 6.277506893719087e-08,
+      "rms_se": 6.611334266615911e-08,
+      "se_to_sd": 1.0531783363282057,
+      "reference_inclusion": 1,
+      "mean_width": 0.4801619925693637,
+      "mean_acceptance": 0.33753960297160107,
+      "min_acceptance": 0.13952195664257921,
+      "mean_levels": 6.96875,
+      "mean_cost": 101920.0625
+    },
+    "quadratic": {
+      "passed": true,
+      "failed": 0,
+      "truth": 0.0008787684577853796,
+      "mean_pf": 0.0009032205493652346,
+      "relative_bias": 0.027825408801628537,
+      "pf_quartiles": [
+        0.0008619738281250003,
+        0.0008927035906250002,
+        0.0009375257031250002
+      ],
+      "rmse": 6.410995351010265e-05,
+      "zero_rate": 0.0,
+      "sd": 6.0211938427742297e-05,
+      "rms_se": 6.012486273581905e-05,
+      "se_to_sd": 0.9985538467254672,
+      "reference_inclusion": 1,
+      "mean_width": 0.48106461620932556,
+      "mean_acceptance": 0.4992220839259002,
+      "min_acceptance": 0.31055555555555553,
+      "mean_levels": 3.734375,
+      "mean_cost": 55372.5625
+    }
+  }
+}

@@ -51,9 +51,13 @@ def _interval(lower: float, upper: float) -> Tensor:
 
 def _qmc_diagnostics(counts: list[int], n: int, level: float) -> _Diagnostics:
     estimates = torch.tensor(counts, dtype=torch.float64, device="cpu") / n
-    r = len(counts)
+    return _replicate_diagnostics(estimates, level)
+
+
+def _replicate_diagnostics(estimates: Tensor, level: float) -> _Diagnostics:
+    """Estimate sampling error across independent bounded replicate estimates."""
+    r = len(estimates)
     mean = estimates.mean().item()
-    # The independent units are bounded replicate means, never individual Sobol points.
     radius = math.sqrt(math.log(2 / (1 - level)) / (2 * r))
     diagnostics: _Diagnostics = {
         "replicate_pf": estimates,
@@ -61,7 +65,8 @@ def _qmc_diagnostics(counts: list[int], n: int, level: float) -> _Diagnostics:
         "interval_method": "replicate_hoeffding",
         "confidence_interval": _interval(max(0, mean - radius), min(1, mean + radius)),
     }
-    if min(counts) == max(counts):
+    if (estimates == estimates[0]).all():
+        diagnostics["standard_error"] = 0.0
         diagnostics["warning"] = "Identical replicate estimates. Integration error is unresolved."
     return diagnostics
 

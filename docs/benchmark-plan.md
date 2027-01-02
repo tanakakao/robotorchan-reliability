@@ -77,3 +77,37 @@ axis. IS centers are the known design points, equally weighted.
   cost, bias, RMSE, coverage, interval width, quartiles and paired differences
   in absolute error. These checks flag regressions on the specified examples.
   They cannot establish general coverage or rule out missed modes.
+
+## Phase 7 fixed design
+
+Reuse all five Phase 6 reference problems, including both tails and the
+independently integrated quadratic. No known centers or preferred directions
+enter subset simulation. Use 32 outer seeds 7000–7031 per case, 8 independently
+seeded complete products per run, 2000 points per population, minimum 200
+chains, pCN innovation scale 0.5, 20 levels maximum and batch size 1024.
+Use one CPU thread and float64, no fitting or surrogate. Cap true evaluations
+at 8 × (2000 + 19 × 1800) = 289600 per run. Count every proposed point
+including rejections. Actual costs depend on threshold progression and ties.
+Do not rank these results against Phase 6 at a different budget.
+
+- Require completion, strictly decreasing positive intermediate thresholds,
+  final threshold zero, correct accounting, positive probabilities and
+  agreement with products reconstructed from counts on every run.
+- Require mean absolute relative bias |mean(P̂)/P − 1| ≤ 15% per problem
+  and RMS reported SE within a factor of two of the empirical standard
+  deviation across the 32 runs. These are regression thresholds for a
+  potentially biased adaptive algorithm. Report signed bias, RMSE, zero
+  rate, quartiles, 95% replicate bound widths, observed reference inclusion
+  and mixing. No nominal coverage claim for the true failure probability.
+- Separately compare OpenTURNS 1.28 SubsetSampling on β = 5 with 32 seeds,
+  2000 points per level, probability target 0.1 and proposal range 2.
+  Report dispersion and actual counts descriptively. Kernels and random
+  streams differ. The analytic value remains the reference.
+
+### Post-hoc sensitivity check
+
+After the primary run, repeat the β = 6 problem (largest observed absolute
+relative bias) with 8000 points and at least 800 chains per level, four times
+the maximum budget. Keep the same outer seeds and every other setting. Report
+the paired change relative to truth and its across-pair standard error.
+This exploratory comparison does not change the original acceptance gates.

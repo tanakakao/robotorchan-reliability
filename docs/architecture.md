@@ -105,3 +105,13 @@ operate in independent standard coordinates through the same Evaluator.
 Only the scalar event is needed. Proposal centers and line directions are
 fixed input tensors, so no optimizer, autograd graph or adaptive history
 is required. FORM searches can be run and budgeted separately.
+
+## Phase 7 subset simulation
+
+[SubsetSimulation](subset.md) uses the same standard-coordinate stream and
+scalar Evaluator as other sampling estimators. Each independent replication
+owns its adaptive thresholds and Gaussian-reversible chains. All replications
+share a hard budget. The standard error and Hoeffding calculation for
+independent bounded estimates are shared with SobolQMC. Their interpretations
+differ because adaptive subset products can be biased. No chain state crosses
+a replicate boundary. There is no dependency on a GP or a design point.

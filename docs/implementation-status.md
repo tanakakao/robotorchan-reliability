@@ -1,6 +1,6 @@
 # Implementation status
 
-Phases 1–5 merged. Phase 6 is implemented on the PR branch.
+Phases 1–6 merged. Phase 7 is implemented on the PR branch.
 
 | Phase | Status | Evidence |
 |---|---|---|
@@ -9,8 +9,8 @@ Phases 1–5 merged. Phase 6 is implemented on the PR branch.
 | 3 | Merged | [PR #3](https://github.com/tanakakao/robotorchan-reliability/pull/3), [core guide](core.md) |
 | 4 | Merged | [PR #4](https://github.com/tanakakao/robotorchan-reliability/pull/4), [sampling guide](sampling.md) |
 | 5 | Merged | [PR #5](https://github.com/tanakakao/robotorchan-reliability/pull/5), [design points](design-point.md) |
-| 6 | Implemented, in review | [PR #6](https://github.com/tanakakao/robotorchan-reliability/pull/6), [rare events](rare-events.md) |
-| 7 | Not started | — |
+| 6 | Merged | [PR #6](https://github.com/tanakakao/robotorchan-reliability/pull/6), [rare events](rare-events.md) |
+| 7 | Implemented, in review | [PR #7](https://github.com/tanakakao/robotorchan-reliability/pull/7), [subset simulation](subset.md) |
 | 8 | Not started | — |
 | 9 | Not started | — |
 | 10 | Not started | — |
@@ -225,3 +225,39 @@ Phases 1–5 merged. Phase 6 is implemented on the PR branch.
   only. Multiple transitions within a line cell can be missed. The known
   centers exclude search cost. Phase 7 should validate conditional chains,
   thresholds and dependence-aware errors against independent repetitions.
+
+## Phase 7 — 2027-01-02 UTC
+
+- Branch `phase-7-subset-simulation`, main `c6a6c901450b33021a6db60e1644ae75903451e6`,
+  [implementation and protocol](https://github.com/tanakakao/robotorchan-reliability/commit/59bdc1c15118374823be5f450fa5de7f121bbb88),
+  [results and guide](https://github.com/tanakakao/robotorchan-reliability/commit/dea1547).
+  Upstream main `9b2ffef3100dd5e1a2cfd838872787358e16fbea` unchanged.
+- Added SubsetSimulation in estimators/subset.py and public exports.
+  Shared the independent-replicate uncertainty calculation with SobolQMC.
+  Updated README, architecture, audit, benchmark plan, [guide](subset.md),
+  tests/test_subset.py and tests/test_upstream.py. No new dependencies.
+- Python 3.12.14 and torch 2.8.0+cpu. Fixed an initial scalar comparison
+  in the replay test and distinguished a stalled threshold from complete
+  proposal rejection with separate fixtures.
+  `python -m pytest -q tests/test_subset.py tests/test_sampling.py tests/test_upstream.py --tb=short`
+  passed 74 tests. `python -m pytest -q --tb=short` passed 277.
+  `python -m build` built sdist and wheel. The GP-free wheel passed 267 via
+  `python -m pytest -q tests --ignore=tests/test_upstream.py` (existing torch
+  warning about missing NumPy). `python -m pip check`, `ruff check .`,
+  `ruff format --check .` and the README and docs Python examples passed.
+  See [PR checks](https://github.com/tanakakao/robotorchan-reliability/pull/7/checks)
+  for hosted CI. No GPU or notebook runs.
+- `python benchmarks/subset.py` passed the five reference gates with 160
+  estimates from 1280 products and 15,124,624 true evaluations. Verified
+  [CSV](../benchmarks/subset.csv) counts and moments against the
+  [summary](../benchmarks/subset.json). RMS standard errors were 0.968–1.167
+  times empirical SD. All cases showed positive mean bias. At β = 6,
+  `python benchmarks/subset_sensitivity.py` gave +1.46% with 8000 points
+  per level versus +8.04% with 2000, at about four times the cost.
+  `python examples/compare_subset.py` with isolated OpenTURNS 1.28 gave
+  mean 3.11132e−7 at β = 5 versus the analytic 2.86652e−7.
+- Phase 7 gates met for conditional MCMC, thresholds, independent
+  replications and dependence-aware error estimates. CPU float64 only.
+  Replicate uncertainty excludes adaptive bias and cannot detect every
+  missed region. Phase 8 should separate surrogate uncertainty from
+  integration error and preserve joint GP draws and true evaluation counts.

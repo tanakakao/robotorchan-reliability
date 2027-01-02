@@ -2,8 +2,8 @@
 
 Research tools for reliability analysis. The core supplies an analytic reference
 for a Gaussian half-space, continuous input transforms, budgeted limit-state
-evaluation, FORM/SORM, Monte Carlo, randomized Sobol, importance sampling
-and line sampling. Classical methods work without a GP or model fitting.
+evaluation, FORM/SORM, Monte Carlo, randomized Sobol, importance sampling,
+line sampling and subset simulation. Classical methods work without a GP or model fitting.
 Do not use this prototype for safety certification.
 
 ## Install and check
@@ -149,3 +149,21 @@ The reference probability is 2Φ(−5) ≈ 5.73303 × 10⁻⁷. Inspect the
 [rare event guide](docs/rare-events.md) before interpreting standard errors.
 A proposal may miss a failure mode. A line grid may miss two transitions
 within one cell. Both estimators currently require CPU float64.
+
+## Subset simulation without known design points
+
+```python
+from robotorchan_reliability import EvaluationBudget, ReliabilityProblem, SubsetSimulation
+
+problem = ReliabilityProblem(2, lambda x: 5 - x[..., 0], transform=lambda u: u)
+method = SubsetSimulation(n_samples=2000, min_chains=200, n_replicates=8, seed=7000)
+result = method.run(problem, budget=EvaluationBudget(max_true=289600))
+if not result.converged:
+    raise RuntimeError(result.diagnostics["error"])
+print(result.pf.item(), result.diagnostics["standard_error"], result.n_true)
+print(result.diagnostics["replicate_pf"])
+```
+
+Each replicate uses its own adaptive thresholds and conditional Markov chains.
+The [subset simulation guide](docs/subset.md) explains mixing diagnostics,
+evaluation costs and why the sampling error excludes finite-population bias.

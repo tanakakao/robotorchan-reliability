@@ -10,7 +10,15 @@ from .core import (
     failure_mask,
 )
 from .distributions import GaussianCopula, Rosenblatt, nataf_correlation
-from .estimators import FORM, SORM, ImportanceSampling, LineSampling, MonteCarlo, SobolQMC
+from .estimators import (
+    FORM,
+    SORM,
+    ImportanceSampling,
+    LineSampling,
+    MonteCarlo,
+    SobolQMC,
+    SubsetSimulation,
+)
 from .linear_normal import LinearNormalResult, linear_limit_state, linear_normal
 
 __all__ = [
@@ -29,6 +37,7 @@ __all__ = [
     "ReliabilityResult",
     "Rosenblatt",
     "SobolQMC",
+    "SubsetSimulation",
     "failure_mask",
     "linear_limit_state",
     "linear_normal",

@@ -226,3 +226,21 @@ def test_importance_against_public_gaussian_proposal():
     assert result.diagnostics["effective_sample_size"] == pytest.approx(
         risk.effective_sample_size.item(), rel=1e-12
     )
+
+
+def test_subset_initial_threshold_against_public_input_sampler():
+    from robotorchan.uq import sample_inputs
+
+    from robotorchan_reliability import ReliabilityProblem, SubsetSimulation
+
+    problem = ReliabilityProblem(1, lambda x: 5 - x[..., 0], transform=lambda u: u)
+    method = SubsetSimulation(n_samples=256, min_chains=32, seed=99, n_replicates=2)
+    result = method.run(problem)
+    assert result.converged
+    info = result.diagnostics
+    law = Normal(torch.zeros((), dtype=torch.double), torch.ones((), dtype=torch.double))
+    for index, seed in enumerate(info["replicate_seeds"].tolist()):
+        u = sample_inputs(law, method.n_samples, method="mc", seed=seed)
+        expected = problem.limit_state(u).sort().values[method.min_chains - 1]
+        first = info["threshold"][info["replicate"] == index][0]
+        torch.testing.assert_close(first, expected, rtol=0, atol=1e-13)
