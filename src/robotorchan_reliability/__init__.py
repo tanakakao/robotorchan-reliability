@@ -1,6 +1,12 @@
 """Reliability problems, continuous input transforms and analytic references."""
 
-from .active_learning import AKMCS, expected_feasibility, stepwise_uncertainty_reduction, u_function
+from .active_learning import (
+    AKMCS,
+    BayesianStopping,
+    expected_feasibility,
+    stepwise_uncertainty_reduction,
+    u_function,
+)
 from .core import (
     BudgetExceeded,
     EvaluationBudget,
@@ -28,6 +34,7 @@ __all__ = [
     "AKMCS",
     "FORM",
     "SORM",
+    "BayesianStopping",
     "BoTorchSurrogate",
     "BudgetExceeded",
     "EvaluationBudget",

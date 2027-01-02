@@ -22,6 +22,41 @@ from ..surrogate.gaussian import _check_paths
 from .sampling import _UNLIMITED, _check_problem, _Diagnostics, _normal_points, _SamplingOptions
 
 
+def _path_cdf_error(n_paths: int, level: float) -> float:
+    """Two-sided Dvoretzky-Kiefer-Wolfowitz bound for IID joint paths."""
+    return math.sqrt(math.log(2 / (1 - level)) / (2 * n_paths))
+
+
+def _path_diagnostics(paths: Tensor, level: float) -> _Diagnostics:
+    fractions = failure_mask(paths).double().mean(dim=-1)
+    ordered = fractions.sort().values
+    n = len(ordered)
+    tail = (1 - level) / 2
+    error = _path_cdf_error(n, level)
+
+    def central(excluded: float) -> Tensor:
+        # Discrete fractions have atoms. Keep at least the requested mass
+        # without interpolating between unattainable failure counts.
+        k = math.floor(n * excluded)
+        return torch.stack((ordered[k], ordered[n - 1 - k]))
+
+    info: _Diagnostics = dict(
+        joint_pf_samples=fractions,
+        epistemic_interval=central(tail),
+        epistemic_outer_interval=central(tail - error)
+        if tail > error
+        else paths.new_tensor([0.0, 1.0]),
+        path_cdf_error_bound=error,
+        path_mean=fractions.mean(),
+    )
+    if n > 1:
+        sd = fractions.std()
+        info.update(epistemic_standard_deviation=sd, path_mean_standard_error=sd / math.sqrt(n))
+    if tail <= error:
+        info["path_warning"] = "Too few paths to resolve both tails with the CDF bound."
+    return info
+
+
 def _validation_size(problem: ReliabilityProblem, validation_points: Tensor | None) -> int:
     _check_problem(problem)
     if problem.design is not None:
@@ -161,7 +196,7 @@ class GPFailureProbability(_SamplingOptions):
                 )
             paths = predictions[0].samples
             if paths is not None:
-                info["joint_pf_samples"] = failure_mask(paths).double().mean(-1)
+                info.update(_path_diagnostics(paths, self.confidence_level))
             pf = estimate
         except BudgetExceeded as exc:
             status = "budget_exhausted"
@@ -173,7 +208,12 @@ class GPFailureProbability(_SamplingOptions):
             estimator="gp_posterior_mean",
             pf=pf,
             seed=self.seed,
-            uncertainty="IID integration error given a fixed latent GP, excludes surrogate bias",
+            uncertainty=(
+                "Finite-grid latent GP credible interval and separate IID integration error, "
+                "excludes surrogate bias"
+                if self.n_paths
+                else "IID integration error given a fixed latent GP, excludes surrogate bias"
+            ),
             assumptions="Scalar Gaussian latent margin, g(X) <= 0, IID standard normal inputs",
             status=status,
             converged=None,

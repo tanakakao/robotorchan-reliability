@@ -77,3 +77,8 @@ def test_invalid_moments_and_paths(mean, var, paths):
 def test_invalid_integration_options(kwargs):
     with pytest.raises(ValueError):
         GPFailureProbability(**(dict(seed=7, n_samples=4) | kwargs))
+
+
+def test_held_out_probability_discrepancy_includes_ties():
+    p = GaussianPrediction(t([0, 0, 1]), t([1, 0, 0]))
+    assert p.calibration(t([0, 2, 2]))["pf_error"].item() == pytest.approx(1 / 6)

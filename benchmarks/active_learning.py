@@ -31,6 +31,34 @@ ACTIVE = ("u", "eff", "sur")
 DISTANCE = 0.002
 
 
+def designs(seed):
+    engine = torch.quasirandom.SobolEngine(1, scramble=True, seed=seed)
+    initial = engine.draw_base2(4, dtype=torch.double)
+    pool = torch.rand(
+        128, 1, dtype=torch.double, generator=torch.Generator().manual_seed(seed + 600)
+    )
+    valid = torch.rand(
+        512, 1, dtype=torch.double, generator=torch.Generator().manual_seed(seed + 500)
+    )
+    z = torch.randn(24, 1, dtype=torch.double, generator=torch.Generator().manual_seed(seed + 100))
+    return engine, initial, pool, valid, z
+
+
+def variance(case, x):
+    return (0.02 + 0.1 * x).square() if case == "heteroscedastic" else torch.full_like(x, 1e-6)
+
+
+def fit_gp(case, seed, x, y, z):
+    var = variance(case, x)
+    if case == "heteroscedastic":
+        y = y + var.sqrt() * z[: len(x)]
+    with torch.random.fork_rng(devices=[]), torch.enable_grad():
+        torch.manual_seed(seed + 200)
+        model = SingleTaskGP(x, y, train_Yvar=var)
+        model.fit()
+    return BoTorchSurrogate(model.eval())
+
+
 def trial(case, seed, policy, problem):
     start = perf_counter()
     row = dict(
@@ -44,36 +72,19 @@ def trial(case, seed, policy, problem):
         fit_seconds=0.0,
         fits=0,
     )
-    engine = torch.quasirandom.SobolEngine(1, scramble=True, seed=seed)
-    initial = engine.draw_base2(4, dtype=torch.double)
-    pool = torch.rand(
-        128, 1, dtype=torch.double, generator=torch.Generator().manual_seed(seed + 600)
-    )
-    valid = torch.rand(
-        512, 1, dtype=torch.double, generator=torch.Generator().manual_seed(seed + 500)
-    )
-    z = torch.randn(24, 1, dtype=torch.double, generator=torch.Generator().manual_seed(seed + 100))
+    engine, initial, pool, valid, z = designs(seed)
     integration = GPFailureProbability(n_samples=4096, seed=seed + 300, batch_size=256)
     active = policy in ACTIVE
     points = initial
-
-    def variance(x):
-        return (0.02 + 0.1 * x).square() if case == "heteroscedastic" else torch.full_like(x, 1e-6)
 
     def fit(x, y):
         nonlocal points
         points = x
         t = perf_counter()
-        var = variance(x)
-        if case == "heteroscedastic":
-            y = y + var.sqrt() * z[: len(x)]
-        with torch.random.fork_rng(devices=[]), torch.enable_grad():
-            torch.manual_seed(seed + 200)
-            model = SingleTaskGP(x, y, train_Yvar=var)
-            model.fit()
+        surrogate = fit_gp(case, seed, x, y, z)
         row["fit_seconds"] += perf_counter() - t
         row["fits"] += 1
-        return BoTorchSurrogate(model.eval())
+        return surrogate
 
     try:
         with torch.no_grad():
@@ -90,7 +101,7 @@ def trial(case, seed, policy, problem):
                     initial_points=initial,
                     candidates=pool,
                     fit=fit,
-                    observation_variance=variance(pool)[:, 0] if policy == "sur" else None,
+                    observation_variance=variance(case, pool)[:, 0] if policy == "sur" else None,
                     validation_points=valid,
                     budget=EvaluationBudget(max_true=536, max_surrogate=5120),
                 )

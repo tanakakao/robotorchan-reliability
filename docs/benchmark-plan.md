@@ -170,3 +170,36 @@ procedure fixed across runs. Refit GP parameters on all available data.
   against random (2000 seed resamples, seed 19). Report narrow failure
   regions missed by every training site. No superiority gate, and no
   calibration or accuracy guarantee under misspecification or noise.
+
+## Phase 10 fixed design
+
+Use the [Phase 9 design](#phase-9-fixed-design) for the four known
+probabilities, 20 paired seeds, 16 initial points, U acquisitions in
+batches of two up to eight additions, pool, noise, fit and 512 held-out
+validation points. Compare fixed-budget U against monitored U. Freeze
+the settings before the comparison. Use one CPU float64 thread.
+
+- Each monitored fit (including the initial fit) uses the same 256 IID
+  inputs (+700), 1024 joint paths (+800) and level 0.90. Require two
+  consecutive resolved checks with outer epistemic radius ≤ 0.01,
+  integration SE ≤ 0.03 and absolute mean change ≤ 0.005. No tuning
+  against validation or truth. At the cap retain a diagnostic for
+  nonconverged runs. No successful estimate on nonconvergence.
+- Both policies use independent final integration (+300) with 512 IID
+  sites and 1024 paths (+400), level 0.90. Record the empirical credible
+  interval and the integration interval separately. Afterward charge a
+  separate 512 true evaluations for the actual failure fraction on those
+  same sites, and 4096 surrogate evaluations on the Phase 8 midpoint
+  grid for a lower-noise model comparison. Neither enters the decision.
+- A false stop means a convergence declaration with absolute midpoint
+  GP probability error above 0.01 against the exact physical Pf. Count
+  errors of the reported IID estimate above 0.01 separately. Report
+  denominators, early stops, missed regions, validation, empirical
+  finite-grid coverage, paired error differences and saved training points.
+  There is no required stop rate or guarantee of physical calibration.
+- Require the same selected prefix, correct accounting, no runtime
+  failures, no convergence at unresolved tails, and absolute case-average
+  path mean minus marginal mean below 0.005. Include capped runs in the
+  comparisons. For R acquired batches require 16 + 2R + 512 true points
+  and 128R + 1024 surrogate points plus 256(R+1) if monitored, before
+  post-run diagnostics. Fixed runs must use all four batches.

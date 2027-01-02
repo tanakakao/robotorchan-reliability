@@ -71,6 +71,7 @@ class GaussianPrediction:
         scores = {
             "rmse": residual.square().mean().sqrt(),
             "coverage": (residual.abs() <= z * self.variance.sqrt()).to(self.mean).mean(),
+            "pf_error": (self.failure_probability - failed.to(self.mean)).mean(),
             "brier": (self.failure_probability - failed.to(self.mean)).square().mean(),
             "misclassification": (predicted != failed).to(self.mean).mean(),
             "false_safe_fraction": (failed & ~predicted).to(self.mean).mean(),

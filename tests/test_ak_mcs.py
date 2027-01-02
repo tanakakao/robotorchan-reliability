@@ -188,3 +188,82 @@ def test_tail_selection_uses_log_gains(criterion):
     assert d["selected_indices"].tolist() == [2]
     assert d["selected_scores"].item() == 0 and "underflow" in d["selection_warning"]
     assert torch.isfinite(d["selected_log_scores"]).all()
+
+
+def adaptive(**kwargs):
+    from robotorchan_reliability import BayesianStopping
+
+    rule = BayesianStopping(
+        monitor=GPFailureProbability(
+            n_samples=64, seed=20, n_paths=1024, path_seed=21, confidence_level=0.9
+        ),
+        max_epistemic_radius=0.49,
+        max_change=0.2,
+        max_integration_se=0.1,
+    )
+    return replace(METHOD, stopping=replace(rule, **kwargs))
+
+
+def test_early_stop_uses_fresh_final_design_and_counts_only_actual_calls():
+    method = adaptive()
+    budget = EvaluationBudget(max_true=10, max_surrogate=277, max_cost=287)
+    r = run(method, budget=budget, validation_points=VALID)
+    assert r.status == "success" and r.converged
+    d = r.diagnostics
+    assert r.n_true == 9 and r.n_surrogate == 2 * 64 + 9 + 64 + 3
+    assert r.stats.true_calls == 3 and r.stats.surrogate_calls == 5 and r.stats.cost == 213
+    assert d["rounds_completed"] == 1 and len(d["selected_indices"]) == 2
+    assert d["monitor_outer_intervals"].shape == (2, 2)
+    x = d["training_points"]
+    final = fit(x, d["training_margins"][:, None])
+    independent = method.integration.run(PROBLEM, surrogate=final)
+    assert r.pf == independent.pf
+    assert torch.equal(d["joint_pf_samples"], independent.diagnostics["joint_pf_samples"])
+    check = method.stopping.monitor.run(PROBLEM, surrogate=final)
+    assert check.pf == d["monitor_pf"][-1]
+    assert check.pf != r.pf
+    other = run(replace(method, integration=replace(method.integration, seed=99)))
+    assert torch.equal(d["monitor_pf"], other.diagnostics["monitor_pf"])
+    assert torch.equal(d["selected_indices"], other.diagnostics["selected_indices"])
+
+
+def test_stop_on_last_fit_and_nonconvergence_are_distinct():
+    last = run(adaptive(patience=3))
+    assert last.converged and last.diagnostics["rounds_completed"] == 2
+    cap = run(adaptive(max_integration_se=1e-8))
+    assert cap.status == "not_converged" and cap.pf is None and not cap.converged
+    assert cap.diagnostics["final_gp_mean"] == last.pf
+    assert len(cap.diagnostics["monitor_pf"]) == 3
+    assert last.n_surrogate == cap.n_surrogate == 274
+    assert last.n_true == cap.n_true == 7
+
+
+@pytest.mark.parametrize(
+    "budget",
+    [
+        EvaluationBudget(max_surrogate=273),
+        EvaluationBudget(max_true=6),
+        EvaluationBudget(max_cost=280.9),
+    ],
+)
+def test_reserve_all_monitoring_looks_before_dispatch(budget):
+    r = run(adaptive(), budget=budget)
+    assert r.status == "budget_exhausted" and r.n_evaluations == 0 and r.pf is None
+
+
+def test_failed_monitor_and_failed_validation_after_stop():
+    def bad_fit(x, y):
+        return BoTorchSurrogate(SingleTaskGP(x, y).train())
+
+    r = run(adaptive(), fit=bad_fit)
+    assert r.status == "failed" and r.stats.failed_calls == 1
+    assert r.n_true == 4 and r.n_surrogate == 64 and "Monitor failed" in r.diagnostics["error"]
+
+    def g(x):
+        if torch.equal(x, VALID):
+            raise RuntimeError("failed validation")
+        return PROBLEM.limit_state(x)
+
+    r = run(adaptive(), problem=replace(PROBLEM, limit_state=g), validation_points=VALID)
+    assert r.status == "failed" and not r.converged and r.pf is None
+    assert r.n_true == 9 and r.n_surrogate == 140 and r.stats.failed_calls == 1
