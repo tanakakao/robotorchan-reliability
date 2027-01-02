@@ -1,6 +1,6 @@
 # Implementation status
 
-Phases 1–7 merged. Phase 8 is implemented on the PR branch.
+Phases 1–8 merged. Phase 9 is implemented on the PR branch.
 
 | Phase | Status | Evidence |
 |---|---|---|
@@ -11,8 +11,8 @@ Phases 1–7 merged. Phase 8 is implemented on the PR branch.
 | 5 | Merged | [PR #5](https://github.com/tanakakao/robotorchan-reliability/pull/5), [design points](design-point.md) |
 | 6 | Merged | [PR #6](https://github.com/tanakakao/robotorchan-reliability/pull/6), [rare events](rare-events.md) |
 | 7 | Merged | [PR #7](https://github.com/tanakakao/robotorchan-reliability/pull/7), [subset simulation](subset.md) |
-| 8 | Implemented, in review | [PR #8](https://github.com/tanakakao/robotorchan-reliability/pull/8), [GP guide](gp.md) |
-| 9 | Not started | — |
+| 8 | Merged | [PR #8](https://github.com/tanakakao/robotorchan-reliability/pull/8), [GP guide](gp.md) |
+| 9 | Implemented, in review | [PR #9](https://github.com/tanakakao/robotorchan-reliability/pull/9), [active learning guide](active-learning.md) |
 | 10 | Not started | — |
 | 11 | Not started | — |
 | 12 | Not started | — |
@@ -298,3 +298,41 @@ Phases 1–7 merged. Phase 8 is implemented on the PR branch.
   posteriors only. Input integration error excludes surrogate bias.
   Retain the narrow failure region and the fixed-design baseline for
   Phase 9 acquisition and budget comparisons.
+
+## Phase 9 — 2027-01-02 UTC
+
+- Branch `phase-9-active-learning`, main `25c40b34c9fd53cec9163123c15a482c667a87bd`,
+  [implementation and benchmark plan](https://github.com/tanakakao/robotorchan-reliability/commit/8cb206d49d78eb2c5fa43b08e6dfd5bff07325dc),
+  [log ranking](https://github.com/tanakakao/robotorchan-reliability/commit/e9d9340d150ab15d95876d5be279c25e48d393d8),
+  [report and tail tests](https://github.com/tanakakao/robotorchan-reliability/commit/a532e99).
+  Rechecked [upstream main](upstream-audit.md) at
+  `e0e9e33f916c583689b0339ec31466754d5769a4`. No dependency changes.
+- Added AKMCS, u_function, expected_feasibility and
+  stepwise_uncertainty_reduction in active_learning/, root exports,
+  optional latent covariance in surrogate/gaussian.py, shared input
+  validation in estimators/gp.py, tests, optional BoTorch CI coverage,
+  README, architecture, audit and [guide](active-learning.md).
+- Python 3.12.14, torch 2.8.0+cpu, BoTorch 0.18.1, GPyTorch 1.16.
+  `python -m pytest -q tests/test_ak_mcs.py tests/test_learning_functions.py tests/test_upstream.py --tb=short`
+  passed 55 tests. `python -m pytest -q --tb=short` passed 356.
+  `python -m build` built sdist and wheel. With the GP-free wheel,
+  `python -m pytest -q tests --ignore=tests/test_upstream.py` passed 302
+  with two GP modules skipped and a missing NumPy warning from torch.
+  Ran the README and docs Python examples, `python -m pip check`,
+  `ruff check .` and `ruff format --check .`. No GPU or notebook tests.
+  See [PR checks](https://github.com/tanakakao/robotorchan-reliability/pull/9/checks)
+  for hosted CI status after this commit.
+- `python benchmarks/active_learning.py` passed all gates for 480 trials
+  with 257280 true and 2334720 surrogate points. Verified the [CSV](../benchmarks/active_learning.csv)
+  against the [JSON](../benchmarks/active_learning.json). Initial EFF and
+  SUR underflow affected selection in 39 runs. Repeated with log ranking,
+  verifying finite selected log scores. Narrow-region MAE was 0.02002
+  for random, 0.01760 for Sobol, 0.02088 for fixed midpoints, 0.01402
+  for U, 0.01448 for EFF and 0.01517 for SUR. U and EFF each missed
+  the region in 6/20 training designs, SUR in 7/20.
+- Phase 9 gates met for equal training budgets, nonadaptive comparisons,
+  duplicate exclusion, batch separation and evaluation accounting. CPU
+  float64 scalar GPs only. Dense SUR is intended for moderate pools.
+  Fixed-budget completion gives no convergence guarantee. Carry narrow
+  failure regions and held-out calibration into Phase 10 to check false
+  stopping and separate posterior uncertainty from integration error.
