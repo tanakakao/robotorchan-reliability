@@ -1,6 +1,6 @@
 # Implementation status
 
-Phases 1–6 merged. Phase 7 is implemented on the PR branch.
+Phases 1–7 merged. Phase 8 is implemented on the PR branch.
 
 | Phase | Status | Evidence |
 |---|---|---|
@@ -10,8 +10,8 @@ Phases 1–6 merged. Phase 7 is implemented on the PR branch.
 | 4 | Merged | [PR #4](https://github.com/tanakakao/robotorchan-reliability/pull/4), [sampling guide](sampling.md) |
 | 5 | Merged | [PR #5](https://github.com/tanakakao/robotorchan-reliability/pull/5), [design points](design-point.md) |
 | 6 | Merged | [PR #6](https://github.com/tanakakao/robotorchan-reliability/pull/6), [rare events](rare-events.md) |
-| 7 | Implemented, in review | [PR #7](https://github.com/tanakakao/robotorchan-reliability/pull/7), [subset simulation](subset.md) |
-| 8 | Not started | — |
+| 7 | Merged | [PR #7](https://github.com/tanakakao/robotorchan-reliability/pull/7), [subset simulation](subset.md) |
+| 8 | Implemented, in review | [PR #8](https://github.com/tanakakao/robotorchan-reliability/pull/8), [GP guide](gp.md) |
 | 9 | Not started | — |
 | 10 | Not started | — |
 | 11 | Not started | — |
@@ -261,3 +261,40 @@ Phases 1–6 merged. Phase 7 is implemented on the PR branch.
   Replicate uncertainty excludes adaptive bias and cannot detect every
   missed region. Phase 8 should separate surrogate uncertainty from
   integration error and preserve joint GP draws and true evaluation counts.
+
+## Phase 8 — 2027-01-02 UTC
+
+- Branch `phase-8-gp-reliability`, main `8b29f13f65c83cb897324283be4d4033743b5ab9`,
+  [implementation and benchmark plan](https://github.com/tanakakao/robotorchan-reliability/commit/a9aab86035af557f3a0d09d639ea46c7fa09aedf),
+  [tail arithmetic](https://github.com/tanakakao/robotorchan-reliability/commit/e2b10b8b0470a98d01600eb28849dbe1301c9d00),
+  [report](https://github.com/tanakakao/robotorchan-reliability/commit/60d236c).
+  Updated integration and CI to upstream main `e0e9e33f916c583689b0339ec31466754d5769a4`.
+  No new runtime dependencies. The initial 277 tests passed against this revision.
+- Added BoTorchSurrogate and GaussianPrediction in surrogate/gaussian.py,
+  GPFailureProbability in estimators/gp.py, public exports, optional CI stage,
+  tests, README, architecture, audit, [theory and examples](gp.md).
+  Separate model fitting from prediction and true validation from integration.
+- Python 3.12.14, torch 2.8.0+cpu, BoTorch 0.18.1, GPyTorch 1.16.
+  `python -m pytest -q tests/test_gaussian_prediction.py tests/test_gp.py tests/test_upstream.py`
+  passed 46 tests. `python -m pytest -q --tb=short` passed 313.
+  `python -m build` built sdist and wheel. With the GP-free wheel,
+  `python -m pytest -q tests --ignore=tests/test_upstream.py` passed 287
+  with one GP module skipped and the existing missing NumPy warning.
+  Verified the optional import error, README and docs examples,
+  `python -m pip check`, `ruff check .` and `ruff format --check .`.
+  See [PR checks](https://github.com/tanakakao/robotorchan-reliability/pull/8/checks).
+  No GPU or notebook tests.
+- `python benchmarks/gp.py` passed all gates across 80 fits. Verified
+  counts and means in the [CSV](../benchmarks/gp.csv) against the
+  [JSON](../benchmarks/gp.json). Case-average differences of joint draws
+  and marginal integration were below 2.05e−5. A nearly deterministic
+  fitted GP initially failed the covariance symmetry check. The guide
+  documents the revised float64 tolerance and the tests cover this case.
+  A narrow-region SE initially squared tiny probabilities to zero. Scaling
+  first recovered 4.95e−229 at seed 8007. Five of 20 narrow-region runs
+  still produced numerical zero estimates with finite log probabilities.
+- Phase 8 gates met for source accounting, joint dependence, marginal
+  probability and held-out calibration. CPU float64 scalar Gaussian
+  posteriors only. Input integration error excludes surrogate bias.
+  Retain the narrow failure region and the fixed-design baseline for
+  Phase 9 acquisition and budget comparisons.
