@@ -143,3 +143,19 @@ on this revision before adding the adapter.
   It agrees with our tensor score. The core needs no plotting package.
 - Tested native BoTorch both on its own and through the upstream model.
   See [GP tests](../tests/test_gp.py) and [integration tests](../tests/test_upstream.py).
+
+## Phase 9 recheck — 2027-01-02 UTC
+
+Upstream main remains `e0e9e33f916c583689b0339ec31466754d5769a4`.
+The dependency bounds and Python CI matrix are unchanged. Checked public
+active learning exports and implementations. For positive latent SD and
+q = 1, target 0, the upstream qStraddle score equals σ(β − U). The new
+integration test checks this identity at 37 sites with β = 2 within 1e−12.
+Straddle and U can rank sites differently when σ changes. The upstream
+FunctionalVarianceReduction targets a fixed linear functional. Applying
+it to frozen smooth risk coefficients would linearize the failure event.
+Our SUR target is the expected reduction in average **indicator variance**.
+It requires the joint latent covariance and observation noise at proposed
+sites. The benchmark uses public robotorchan.models.SingleTaskGP.fit()
+for each refit. The adapter and optional CI checks also support native
+BoTorch models without installing robotorchan.

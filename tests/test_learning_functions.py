@@ -131,3 +131,29 @@ def test_log_gains_preserve_tail_order_and_deterministic_limit():
         + math.log(1 - 3 / 48**2 + 15 / 48**4)
     )
     assert expected_feasibility(p, log=True)[1].item() == pytest.approx(ref, abs=1e-8)
+
+
+def test_narrow_eff_and_noisy_sur_in_the_tail():
+    # Independent integrations, factoring the largest density out of each
+    # integral. The SUR gains are too small to represent as float64.
+    u = torch.linspace(0, 1, 131073, dtype=torch.double)[:, None]
+    mean = t([0, 1, 8, 40])
+    var = torch.ones_like(mean)
+    p = GaussianPrediction(mean, var)
+    width = 1e-5
+    z = width * u
+    density = (torch.exp(mean * z) + torch.exp(-mean * z)) * torch.exp(-z.square() / 2)
+    ref = torch.trapezoid((width - z) * density, z, dim=0).log()
+    ref = ref - mean.square() / 2 - math.log(2 * math.pi) / 2
+    torch.testing.assert_close(
+        expected_feasibility(p, bandwidth=width, log=True), ref, rtol=0, atol=1e-10
+    )
+
+    p = GaussianPrediction(t([40] * 4), var, covariance=var.diag())
+    r = t([0.01, 0.1, 0.5, 0.9])
+    theta = u * torch.asin(r)
+    scale = 40**2 / (1 + r)
+    integral = torch.trapezoid((scale - 40**2 / (1 + theta.sin())).exp(), theta, dim=0)
+    reference = (integral / (8 * math.pi)).log() - scale
+    log_sur = stepwise_uncertainty_reduction(p, observation_variance=1 / r - 1, log=True)
+    torch.testing.assert_close(log_sur, reference, rtol=0, atol=1e-3)
