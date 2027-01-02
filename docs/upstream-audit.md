@@ -70,3 +70,15 @@ aggregate charge of 5.5, leaving 0.5 from an initial 6. The upstream workflow
 ledger supports pending experiments and records overspending. The core
 requires hard point and cost limits before dispatch, including without GP
 dependencies. It leaves reservation and settlement to orchestration.
+
+## Phase 4 recheck — 2027-01-02 UTC
+
+Upstream main remains `9b2ffef3100dd5e1a2cfd838872787358e16fbea`. Its
+dependency bounds and CI matrix are unchanged. On a continuous normal
+margin with no sampled ties, the integration test compares 1024 points
+(seed 109) with uq.threshold_probability using upper=False. Counts match
+exactly, standard errors agree and the Wilson endpoints agree within 1e−14.
+The core needs inclusive ties, exact one-sided endpoint bounds, explicit
+budget accounting and independent scramble errors. It reuses PyTorch's
+public Generator, special.ndtri and quasirandom.SobolEngine directly, with
+no dependency on upstream GP imports or private helpers.

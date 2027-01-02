@@ -76,3 +76,13 @@ exposes EvaluationStats snapshots. ReliabilityResult carries the estimator's
 probability, diagnostics and status. The public failure_mask fixes the inclusive
 event across methods. Future estimators supply their own sampling, uncertainty
 and convergence rules. Phase 3 adds no sampling or model dependencies.
+
+## Phase 4 sampling estimators
+
+[MonteCarlo and SobolQMC](sampling.md) expose the same run(problem, budget=...)
+interface. Each owns its sampling stream and creates a fresh Evaluator. Both
+request standard coordinates and reuse the physical mapping, failure_mask,
+budget checks and ReliabilityResult. Model batches bound point storage.
+The QMC implementation also retains one estimate and seed per scramble.
+Only scalar true margins are supported. Preserve component dependence and
+posterior uncertainty in the later system and surrogate phases.

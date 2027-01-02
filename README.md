@@ -1,8 +1,8 @@
 # robotorchan-reliability
 
 Research tools for reliability analysis. The core supplies an analytic reference
-for a Gaussian half-space, continuous input transformations and budgeted
-limit-state evaluation.
+for a Gaussian half-space, continuous input transforms, budgeted limit-state
+evaluation and Monte Carlo and randomized Sobol probability estimates.
 No GP, model fitting or random numbers are needed.
 Do not use this prototype for safety certification.
 
@@ -87,6 +87,24 @@ assert ev.stats.n_true == 3 and ev.stats.true_calls == 1
 
 See the [core guide](docs/core.md) for deterministic designs, component
 outputs, separate surrogate costs and a complete probability result.
+
+## Estimate failure probability
+
+```python
+from robotorchan_reliability import MonteCarlo, ReliabilityProblem, SobolQMC
+
+problem = ReliabilityProblem(1, lambda x: 2 - x[..., 0], transform=lambda u: u)
+for method in (
+    MonteCarlo(n_samples=4096, seed=4000),
+    SobolQMC(points_per_scramble=512, n_scrambles=8, seed=4000),
+):
+    result = method.run(problem)
+    assert result.status == "success"
+    print(result.estimator, result.pf.item(), result.diagnostics["confidence_interval"])
+```
+
+Read the [sampling guide](docs/sampling.md) for uncertainty, zero-event
+bounds and replicated benchmarks. A zero estimate does not establish safety.
 
 See [architecture](docs/architecture.md), [public API audit](docs/upstream-audit.md),
 [external comparisons](docs/research-survey.md) and [status](docs/implementation-status.md).
