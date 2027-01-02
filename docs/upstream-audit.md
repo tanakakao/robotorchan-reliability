@@ -159,3 +159,17 @@ It requires the joint latent covariance and observation noise at proposed
 sites. The benchmark uses public robotorchan.models.SingleTaskGP.fit()
 for each refit. The adapter and optional CI checks also support native
 BoTorch models without installing robotorchan.
+
+## Phase 10 recheck — 2027-01-02 UTC
+
+Upstream main remains `e0e9e33f916c583689b0339ec31466754d5769a4`.
+Checked Python 3.11–3.13 CI, torch and BoTorch bounds, uq exports,
+uncertainty scenarios and [uq.reliability](https://github.com/tanakakao/robotorchan/blob/e0e9e33f916c583689b0339ec31466754d5769a4/src/robotorchan/uq/reliability.py).
+In predictive mode threshold_probability averages Gaussian tail
+probabilities with sampling diagnostics. Its RiskResult has no distribution
+of the integral across joint functions. The uncertainty namespace supplies
+input perturbations. Neither provides this posterior stopping rule.
+Reuse public SingleTaskGP.fit(), eval() and latent posterior() via the
+Phase 8 adapter, with the existing correlated path sampler. No dependency
+or CI matrix change is needed. The new checks run in the existing core,
+BoTorch-only and pinned integration jobs.

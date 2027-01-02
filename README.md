@@ -261,3 +261,16 @@ assert result.n_true == 12 and result.n_surrogate == 1280
 The GP uses default hyperparameters here. The [active learning guide](docs/active-learning.md)
 covers refitting, expected feasibility, stepwise uncertainty reduction and
 the equal-budget comparison.
+
+## Bayesian failure probability and stopping
+
+Set `n_paths` and a distinct `path_seed` in `GPFailureProbability` for
+an empirical credible interval from joint latent functions. Read
+`epistemic_interval` for the finite-grid posterior and
+`integration_standard_error` for IID input sampling error. Both exclude
+model bias. Use held-out margins to check the fit.
+
+For optional early stopping, pass a `BayesianStopping` rule to `AKMCS`.
+The [worked example and benchmark](docs/bayesian-stopping.md) explain the
+separate monitoring and reporting seeds, absolute tolerances, budget
+reservation and treatment of unresolved tails.

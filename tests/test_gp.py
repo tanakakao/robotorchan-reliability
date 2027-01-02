@@ -260,3 +260,12 @@ def test_atoms_dependence_and_unresolved_path_tails():
     assert one.diagnostics["epistemic_outer_interval"].tolist() == [0, 1]
     assert "path_warning" in one.diagnostics
     assert "epistemic_standard_deviation" not in one.diagnostics
+
+
+def test_empirical_and_cdf_guarded_tail_ranks():
+    # For level .90 and S=1024, discard 51 and 12 observations per tail.
+    method = replace(METHOD, confidence_level=0.9, n_paths=1024)
+    d = method.run(problem(), surrogate=adapter()).diagnostics
+    ordered = d["joint_pf_samples"].sort().values
+    assert torch.equal(d["epistemic_interval"], ordered[[51, -52]])
+    assert torch.equal(d["epistemic_outer_interval"], ordered[[12, -13]])

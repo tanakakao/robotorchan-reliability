@@ -168,7 +168,7 @@ semidefinite check. Use moderate pools and compare sizes. See the
   avoids reusing the selection pool for error estimates. Validation sites
   must be held out from both training and candidate sets. Successful
   completion has converged=None. No U cutoff or accuracy certificate is
-  implied. Phase 10 covers uncertainty-based stopping.
+  implied. See [Bayesian stopping](bayesian-stopping.md) for optional monitoring.
 - Diagnostics include training_points, training_margins, selected_indices
   in pool order of acquisition, selected_scores in original criterion
   units, rounds_completed and fit_seconds. Integration and validation

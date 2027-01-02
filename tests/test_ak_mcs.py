@@ -267,3 +267,26 @@ def test_failed_monitor_and_failed_validation_after_stop():
     r = run(adaptive(), problem=replace(PROBLEM, limit_state=g), validation_points=VALID)
     assert r.status == "failed" and not r.converged and r.pf is None
     assert r.n_true == 9 and r.n_surrogate == 140 and r.stats.failed_calls == 1
+
+
+def test_overconfident_wrong_model_can_stop_despite_validation_error():
+    # A biased surrogate can be stable and precise on its own terms.
+    # Held-out labels must expose the error without entering the stop rule.
+    from botorch.posteriors.gpytorch import GPyTorchPosterior
+    from gpytorch.distributions import MultivariateNormal
+
+    class BiasedGP(SingleTaskGP):
+        def posterior(self, X, **kwargs):
+            return GPyTorchPosterior(
+                MultivariateNormal(0.2 - X[:, 0], X.new_full((len(X),), 1e-10).diag())
+            )
+
+    valid = torch.linspace(0.001, 0.999, 100, dtype=torch.double)[:, None]
+    r = run(
+        adaptive(max_epistemic_radius=0.01),
+        validation_points=valid,
+        fit=lambda x, y: BoTorchSurrogate(BiasedGP(x, y).eval()),
+    )
+    assert r.converged and r.status == "success"
+    assert r.diagnostics["validation_pf_error"].item() == pytest.approx(0.3)
+    assert r.pf > 0.6
