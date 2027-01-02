@@ -111,3 +111,30 @@ relative bias) with 8000 points and at least 800 chains per level, four times
 the maximum budget. Keep the same outer seeds and every other setting. Report
 the paired change relative to truth and its across-pair standard error.
 This exploratory comparison does not change the original acceptance gates.
+
+## Phase 8 fixed design
+
+For uniform X on [0,1], use four latent scalar margins. The smooth linear
+case is 0.73 − X, the two tails use (X − 0.1)(0.9 − X), the noisy case
+uses the same linear function with independent Gaussian training noise
+of known SD 0.02 + 0.1X, and the narrow case uses
+0.5 − 1/(1 + ((X − 0.43)/0.01)²). True Pf is 0.27, 0.20, 0.27 and 0.02.
+Use seeds 8000–8019, one CPU thread, float64, and paired input designs.
+
+- Fit robotorchan SingleTaskGP by its native fit() on 16 scrambled Sobol
+  sites. Use fixed training variance 1e−6 on noiseless problems. Use seed
+  offsets +100 for noise and +200 for fitting. No tuning on validation data.
+- Use 256 IID integration points (+300), 1024 joint paths (+400) and
+  512 separate IID physical validation points (+500) with noiseless margins.
+  Check latent 95% pointwise coverage, NLPD, RMSE, Brier score and boundary
+  errors. Compare the integrated GP mean and plug-in fractions with truth.
+  Re-evaluate the GP on a separate midpoint grid of 4096 points to diagnose
+  surrogate error separately from input sampling. This is a numerical
+  reference for the fitted model, not an exact integral.
+- Require all runs to complete, 528 true and 4864 surrogate points per
+  trial including the grid, and absolute mean integration discrepancy from
+  the grid below 0.03 for each case. Require absolute mean joint path
+  discrepancy from the marginal integral on the same sites below 0.01.
+  Require mean absolute grid error below 0.025 for the linear and two-tail
+  cases. Treat noise and misspecification descriptively. Report calibration
+  even if it is poor. No guarantee of true Pf interval coverage.
