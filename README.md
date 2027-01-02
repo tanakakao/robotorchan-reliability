@@ -3,7 +3,7 @@
 Research tools for reliability analysis. The core supplies an analytic reference
 for a Gaussian half-space, continuous input transforms, budgeted limit-state
 evaluation, FORM/SORM, Monte Carlo, randomized Sobol, importance sampling,
-line sampling and subset simulation. Classical methods work without a GP or model fitting.
+line sampling, subset simulation and system events. Classical methods work without a GP or model fitting.
 Do not use this prototype for safety certification.
 
 ## Install and check
@@ -274,3 +274,33 @@ For optional early stopping, pass a `BayesianStopping` rule to `AKMCS`.
 The [worked example and benchmark](docs/bayesian-stopping.md) explain the
 separate monitoring and reporting seeds, absolute tolerances, budget
 reservation and treatment of unresolved tails.
+
+## System reliability
+
+For a vector of component margins, set `n_components` and specify how
+the system fails. This example has three components sharing one normal
+load X. At least two must work. The system fails when X ≥ 1, so the
+exact probability is Φ(−1) ≈ 0.158655.
+
+```python
+import torch
+from robotorchan_reliability import MonteCarlo, ReliabilityProblem, SystemEvent
+
+problem = ReliabilityProblem(
+    dimension=1,
+    limit_state=lambda x, d: d - x,
+    design=torch.tensor([0.5, 1.0, 1.5], dtype=torch.double),
+    transform=lambda u: u,
+    n_components=3,
+)
+rule = SystemEvent("k_out_of_n", k=2)
+result = MonteCarlo(n_samples=16384, seed=11).run(problem, system=rule)
+if result.pf is None:
+    raise RuntimeError(result.diagnostics["error"])
+print(result.pf.item(), result.diagnostics["confidence_interval"].tolist())
+assert result.n_true == 16384
+assert result.diagnostics["component_failure_counts"][1] == result.diagnostics["n_failures"]
+```
+
+See the [systems guide](docs/systems.md) for series, parallel and custom
+logic, shared inputs, scrambled Sobol integration and the four-branch example.

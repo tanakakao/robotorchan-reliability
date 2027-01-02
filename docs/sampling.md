@@ -1,5 +1,9 @@
 # Fixed-size failure probability estimation
 
+For a vector margin use an explicit [SystemEvent](systems.md) with
+either sampler. The same uncertainty and budget rules then apply to
+the single system failure indicator for each shared input.
+
 ## Run a scalar problem
 
 Both estimators consume a [ReliabilityProblem](core.md) with a deterministic

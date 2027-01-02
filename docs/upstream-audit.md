@@ -173,3 +173,17 @@ Reuse public SingleTaskGP.fit(), eval() and latent posterior() via the
 Phase 8 adapter, with the existing correlated path sampler. No dependency
 or CI matrix change is needed. The new checks run in the existing core,
 BoTorch-only and pinned integration jobs.
+
+## Phase 11 recheck — 2027-01-02 UTC
+
+Rechecked main `e0e9e33f916c583689b0339ec31466754d5769a4`, uq exports,
+the implementations of sample_inputs and threshold_probability, dependency
+bounds and the Python 3.11–3.13 CPU matrix. Upstream sample_inputs
+supports a joint MultivariateNormal. threshold_probability reduces a
+scalar response or one selected output and tests a strict inequality.
+No public series, parallel or k-out-of-n reducer was found in uq.
+[The integration test](../tests/test_upstream.py) uses the same 1024
+correlated inputs and confirms equality of event counts for series and
+parallel with strict scalar min/max tests when there are no ties. The
+local inclusive event is required for boundary mass. The system module
+uses torch.vmap for custom row functions and introduces no dependency.
