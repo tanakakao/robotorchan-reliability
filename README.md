@@ -167,3 +167,46 @@ print(result.diagnostics["replicate_pf"])
 Each replicate uses its own adaptive thresholds and conditional Markov chains.
 The [subset simulation guide](docs/subset.md) explains mixing diagnostics,
 evaluation costs and why the sampling error excludes finite-population bias.
+
+## Optional Gaussian process surrogate
+
+Install `python -m pip install -e ".[dev,gp]"` and use a scalar BoTorch GP.
+The same adapter accepts the audited robotorchan SingleTaskGP.
+
+```python
+import torch
+from botorch.models import SingleTaskGP
+from torch.distributions import Uniform
+from robotorchan_reliability import (
+    BoTorchSurrogate,
+    EvaluationBudget,
+    Evaluator,
+    GaussianCopula,
+    GPFailureProbability,
+    ReliabilityProblem,
+)
+
+x = torch.linspace(0, 1, 12, dtype=torch.double)[:, None]
+law = Uniform(x[0, 0], x[-1, 0])
+problem = ReliabilityProblem(
+    1, lambda x: 0.73 - x[..., 0], transform=GaussianCopula([law]).to_physical
+)
+training = Evaluator(problem, budget=EvaluationBudget(max_true=12))
+y = training.evaluate(x)[:, None]
+gp = SingleTaskGP(x, y, train_Yvar=torch.full_like(y, 1e-6)).eval()
+method = GPFailureProbability(n_samples=256, seed=8, n_paths=512, path_seed=9)
+with torch.no_grad():
+    result = method.run(
+        problem,
+        surrogate=BoTorchSurrogate(gp),
+        budget=EvaluationBudget(max_true=0, max_surrogate=256),
+    )
+if result.pf is None:
+    raise RuntimeError(result.diagnostics["error"])
+print(result.pf.item(), result.diagnostics["integration_standard_error"].item())
+print(training.stats.n_true, result.n_true, result.n_surrogate)  # 12, 0, 256
+```
+
+The example uses default hyperparameters. It estimates the latent GP's
+integrated failure probability. The exact physical probability here is 0.27.
+See the [GP guide](docs/gp.md) for fitting, joint draws and validation.

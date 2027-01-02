@@ -12,7 +12,7 @@ does not identify this revision. PyPI returned 404 for robotorchan.
 After the [core install](../README.md), run
 
 ```sh
-python -m pip install -e ".[dev,gp]" "robotorchan @ git+https://github.com/tanakakao/robotorchan.git@9b2ffef3100dd5e1a2cfd838872787358e16fbea"
+python -m pip install -e ".[dev,gp]" "robotorchan @ git+https://github.com/tanakakao/robotorchan.git@e0e9e33f916c583689b0339ec31466754d5769a4"
 python -m pip check
 python -m pytest -q tests/test_upstream.py
 ```
@@ -118,3 +118,28 @@ seeds from seed 99, the 32nd smallest margin 5 − x of 256 standard normals
 matches our first threshold within 1e−13. See tests/test_upstream.py.
 Conditional chains need their own generator state, rejection accounting
 and repeated-state handling. Public PyTorch operations suffice.
+
+## Phase 8 recheck — 2027-01-02 UTC
+
+Updated CI and the installation command to [robotorchan main
+e0e9e33](https://github.com/tanakakao/robotorchan/tree/e0e9e33f916c583689b0339ec31466754d5769a4).
+Compared with 9b2ffef, the changes cover Study control, scheduling,
+visualization and an additional CI benchmark. The GP and UQ APIs, dependency
+bounds and Python matrix remain compatible. The previous 277 tests passed
+on this revision before adding the adapter.
+
+- `models.SingleTaskGP` inherits BoTorch's posterior and delegates its
+  public fit() to native marginal likelihood optimization. The benchmark
+  uses that API. The adapter requires an unbatched single-output model
+  and a Gaussian GPyTorchPosterior. It uses the distribution's public
+  covariance operator to retain exact zeros before any variance floor.
+- Compared 512 uniform inputs at seed 303 on 0.7 − x against
+  `uq.threshold_probability(..., predictive=True, upper=False)`. Latent
+  integrated probability and input standard error agreed within 1e−12.
+  That API handles strict thresholds, has no inclusive zero-variance
+  contract and supplies no joint draws or true-model budget.
+- Compared 95% pointwise marginal coverage against
+  `visualization.prepare_calibration_data` on four held-out points.
+  It agrees with our tensor score. The core needs no plotting package.
+- Tested native BoTorch both on its own and through the upstream model.
+  See [GP tests](../tests/test_gp.py) and [integration tests](../tests/test_upstream.py).

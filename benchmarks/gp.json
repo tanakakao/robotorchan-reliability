@@ -1,0 +1,148 @@
+{
+  "metadata": {
+    "commit": "e2b10b8b0470a98d01600eb28849dbe1301c9d00",
+    "upstream": "e0e9e33f916c583689b0339ec31466754d5769a4",
+    "python": "3.12.14",
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "torch": "2.8.0+cpu",
+    "gpytorch": "1.16",
+    "botorch": "0.18.1",
+    "threads": 1,
+    "device": "cpu",
+    "dtype": "float64",
+    "seed_start": 8000,
+    "repeats": 20,
+    "train": 16,
+    "integration": 256,
+    "paths": 1024,
+    "validation": 512,
+    "grid": 4096,
+    "confidence_level": 0.95
+  },
+  "results": {
+    "linear": {
+      "passed": true,
+      "failed": 0,
+      "truth": 0.27,
+      "means": {
+        "pf": 0.26976601432265856,
+        "plugin": 0.269921875,
+        "grid_pf": 0.2699153454384352,
+        "path_mean": 0.26977100372314455,
+        "path_sd": 0.0006277015913797547,
+        "integration_se": 0.02771158532456399,
+        "validation_rmse": 0.00041644201573945926,
+        "validation_coverage": 1.0,
+        "validation_brier": 0.00010325242151672774,
+        "validation_misclassification": 9.765625e-05,
+        "validation_false_safe_fraction": 9.765625e-05,
+        "validation_nlpd": -6.411712355644954
+      },
+      "grid_mae": 0.00010240341427849575,
+      "zero_estimates": 0,
+      "integration_bias": -0.00014933111577664082,
+      "path_gap": 4.989400485988504e-06,
+      "pf_rmse": 0.026344678634005046,
+      "pf_quartiles": [
+        0.2529296876908792,
+        0.2736537945988974,
+        0.2890625033554779
+      ],
+      "grid_inclusion": 1,
+      "interval_width": 0.16976268946757744
+    },
+    "two_tails": {
+      "passed": true,
+      "failed": 0,
+      "truth": 0.2,
+      "means": {
+        "pf": 0.19660531781234475,
+        "plugin": 0.1966796875,
+        "grid_pf": 0.20175561669434688,
+        "path_mean": 0.19658489227294923,
+        "path_sd": 0.0019918615029249306,
+        "integration_se": 0.024738163196380274,
+        "validation_rmse": 0.0007519236751542124,
+        "validation_coverage": 0.99501953125,
+        "validation_brier": 0.0009400092660563939,
+        "validation_misclassification": 0.0013671875,
+        "validation_false_safe_fraction": 0.0,
+        "validation_nlpd": -6.162894221973025
+      },
+      "grid_mae": 0.0017556166943468842,
+      "zero_estimates": 0,
+      "integration_bias": -0.005150298882002136,
+      "path_gap": -2.0425539395518832e-05,
+      "pf_rmse": 0.02254393203917194,
+      "pf_quartiles": [
+        0.18426472996822924,
+        0.200206615013346,
+        0.20987024107480903
+      ],
+      "grid_inclusion": 1,
+      "interval_width": 0.16976268946757742
+    },
+    "heteroscedastic": {
+      "passed": true,
+      "failed": 0,
+      "truth": 0.27,
+      "means": {
+        "pf": 0.28742775075250304,
+        "plugin": 0.28984375,
+        "grid_pf": 0.28958265796889365,
+        "path_mean": 0.287445068359375,
+        "path_sd": 0.03581072137503106,
+        "integration_se": 0.026839141746890383,
+        "validation_rmse": 0.03494942816910564,
+        "validation_coverage": 0.943359375,
+        "validation_brier": 0.021676608506046476,
+        "validation_misclassification": 0.031640625,
+        "validation_false_safe_fraction": 0.00625,
+        "validation_nlpd": -2.065386109606695
+      },
+      "grid_mae": 0.03185838712849161,
+      "zero_estimates": 0,
+      "integration_bias": -0.0021549072163906113,
+      "path_gap": 1.731760687195827e-05,
+      "pf_rmse": 0.040971843111476954,
+      "pf_quartiles": [
+        0.25652138182414674,
+        0.29290924593881645,
+        0.3162524390655656
+      ],
+      "grid_inclusion": 1,
+      "interval_width": 0.16976268946757744
+    },
+    "narrow": {
+      "passed": true,
+      "failed": 0,
+      "truth": 0.02,
+      "means": {
+        "pf": 0.024749308955532297,
+        "plugin": 0.02265625,
+        "grid_pf": 0.02613496936869495,
+        "path_mean": 0.024764251708984376,
+        "path_sd": 0.006453384248897716,
+        "integration_se": 0.006363652684395498,
+        "validation_rmse": 0.0978366670403981,
+        "validation_coverage": 0.88515625,
+        "validation_brier": 0.021286202135100633,
+        "validation_misclassification": 0.02392578125,
+        "validation_false_safe_fraction": 0.00927734375,
+        "validation_nlpd": 247.68503668330823
+      },
+      "grid_mae": 0.02320435801944444,
+      "zero_estimates": 5,
+      "integration_bias": -0.0013856604131626538,
+      "path_gap": 1.4942753452078933e-05,
+      "pf_rmse": 0.026144797888673563,
+      "pf_quartiles": [
+        3.710128575801003e-229,
+        0.01715960796177199,
+        0.04258476275490446
+      ],
+      "grid_inclusion": 1,
+      "interval_width": 0.10963065368932101
+    }
+  }
+}

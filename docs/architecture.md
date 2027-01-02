@@ -115,3 +115,15 @@ share a hard budget. The standard error and Hoeffding calculation for
 independent bounded estimates are shared with SobolQMC. Their interpretations
 differ because adaptive subset products can be biased. No chain state crosses
 a replicate boundary. There is no dependency on a GP or a design point.
+
+## Phase 8 latent Gaussian predictions
+
+[BoTorchSurrogate](gp.md) uses one public posterior interface for BoTorch
+and robotorchan. Optional imports occur only when using the adapter.
+GaussianPrediction validates moments, computes marginal event probabilities
+and scores held-out margins using PyTorch. GPFailureProbability owns the
+input stream, optional validation and integration. It uses the Phase 3
+Evaluator to charge each predicted input once, retaining the variance and
+joint samples from the same call as the scalar mean. The caller owns model
+construction, training budgets and fitting. There is no duplicate optimizer,
+GP implementation, model registry or runtime patch.
