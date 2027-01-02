@@ -40,3 +40,15 @@ and a maximum model batch size of 512. No fitting, optimization or surrogates.
 - Record per-run counts, estimates, uncertainty, timing and status alongside
   the script. Report failures explicitly. Any unsuccessful run fails the gate.
   Keep this comparison separate from deterministic CI.
+
+## Phase 5 deterministic checks
+
+Use both HLRF variants on the linear references and require the float64
+β error below 1e−5. Check scaled residual and stationarity separately.
+For g = 3 − u₁ + k u₂²/2, k in {0, 0.4, −0.1}, verify the theoretical
+design point (3,0), curvature to 1e−12 and Breitung probability to 1e−14.
+Compare with OpenTURNS 1.28 to absolute tolerance 1e−12. Separately
+integrate the conditional normal tail on [−10,10] using composite Simpson
+with 8192 and 16384 panels. Require a change below 1e−14. Tabulate signed
+relative approximation errors without imposing a ranking. No random
+sampling, fitting, tuning, surrogate evaluations or GPUs are involved.
