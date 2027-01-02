@@ -43,7 +43,7 @@ jobs:
         if: matrix.python == '3.12'
         run: |
           python -m pip install "botorch>=0.18.1,<0.19"
-          python -m pytest -q tests/test_gp.py
+          python -m pytest -q tests/test_gp.py tests/test_ak_mcs.py
       - name: Public API integration against audited robotorchan
         if: matrix.python == '3.12'
         run: |

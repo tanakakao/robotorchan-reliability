@@ -127,3 +127,15 @@ Evaluator to charge each predicted input once, retaining the variance and
 joint samples from the same call as the scalar mean. The caller owns model
 construction, training budgets and fitting. There is no duplicate optimizer,
 GP implementation, model registry or runtime patch.
+
+## Phase 9 adaptive Kriging
+
+[AKMCS](active-learning.md) consumes physical points, a user-supplied GP
+fitting callback and the Phase 8 integration design. The acquisition criteria
+consume GaussianPrediction directly. Only SUR needs the full latent covariance,
+requested explicitly from BoTorchSurrogate. The learner uses Evaluator for
+the initial design, pool predictions and added points. It prechecks the
+combined budget, delegates independent integration and held-out validation
+to GPFailureProbability and merges actual counts. No second GP fitter or
+optimizer is needed. The model returned by the callback owns its training
+and observation noise assumptions. Adaptive stopping is deferred to Phase 10.

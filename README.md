@@ -210,3 +210,54 @@ print(training.stats.n_true, result.n_true, result.n_surrogate)  # 12, 0, 256
 The example uses default hyperparameters. It estimates the latent GP's
 integrated failure probability. The exact physical probability here is 0.27.
 See the [GP guide](docs/gp.md) for fitting, joint draws and validation.
+
+## Learn the failure boundary
+
+With the GP extra installed, supply a physical candidate pool and a fitting
+callback. This example uses U to choose four new points in two batches.
+The initial design counts against the true budget. The final estimate uses
+a separate input sample.
+
+```python
+import torch
+from botorch.models import SingleTaskGP
+from robotorchan_reliability import (
+    AKMCS,
+    BoTorchSurrogate,
+    EvaluationBudget,
+    GPFailureProbability,
+    ReliabilityProblem,
+)
+
+problem = ReliabilityProblem(1, lambda x: 0.73 - x[..., 0], transform=torch.special.ndtr)
+initial = torch.linspace(0, 1, 8, dtype=torch.double)[:, None]
+pool = torch.rand(128, 1, generator=torch.Generator().manual_seed(91), dtype=torch.double)
+
+
+def fit(x, y):
+    return BoTorchSurrogate(SingleTaskGP(x, y).eval())
+
+
+learner = AKMCS(
+    integration=GPFailureProbability(n_samples=1024, seed=92),
+    n_additions=4,
+    batch_size=2,
+    min_distance=0.005,
+    criterion="u",
+)
+result = learner.run(
+    problem,
+    initial_points=initial,
+    candidates=pool,
+    fit=fit,
+    budget=EvaluationBudget(max_true=12, max_surrogate=1280),
+)
+if result.pf is None:
+    raise RuntimeError(result.diagnostics["error"])
+print(result.pf.item(), result.diagnostics["selected_indices"].tolist())
+assert result.n_true == 12 and result.n_surrogate == 1280
+```
+
+The GP uses default hyperparameters here. The [active learning guide](docs/active-learning.md)
+covers refitting, expected feasibility, stepwise uncertainty reduction and
+the equal-budget comparison.

@@ -22,6 +22,23 @@ from ..surrogate.gaussian import _check_paths
 from .sampling import _UNLIMITED, _check_problem, _Diagnostics, _normal_points, _SamplingOptions
 
 
+def _validation_size(problem: ReliabilityProblem, validation_points: Tensor | None) -> int:
+    _check_problem(problem)
+    if problem.design is not None:
+        raise ValueError("Use a fixed-design scalar problem with design bound before GP training.")
+    n_valid = 0
+    if validation_points is not None:
+        problem._validate_points(validation_points)
+        if (
+            validation_points.ndim != 2
+            or validation_points.dtype != torch.float64
+            or validation_points.device.type != "cpu"
+        ):
+            raise ValueError("Supply physical validation points [m,d] on CPU in float64.")
+        n_valid = len(validation_points)
+    return n_valid
+
+
 @dataclass(frozen=True, kw_only=True)
 class GPFailureProbability(_SamplingOptions):
     """Integrate a fixed latent GP over IID inputs, optionally drawing joint paths.
@@ -55,23 +72,9 @@ class GPFailureProbability(_SamplingOptions):
     ) -> ReliabilityResult:
         """Estimate posterior mean failure probability and optionally score held-out margins."""
         start = perf_counter()
-        _check_problem(problem)
-        if problem.design is not None:
-            raise ValueError(
-                "Use a fixed-design scalar problem with design bound before GP training."
-            )
+        n_valid = _validation_size(problem, validation_points)
         if not isinstance(surrogate, BoTorchSurrogate):
             raise TypeError("Expected a BoTorchSurrogate.")
-        n_valid = 0
-        if validation_points is not None:
-            problem._validate_points(validation_points)
-            if (
-                validation_points.ndim != 2
-                or validation_points.dtype != torch.float64
-                or validation_points.device.type != "cpu"
-            ):
-                raise ValueError("Supply physical validation points [m,d] on CPU in float64.")
-            n_valid = len(validation_points)
 
         info: _Diagnostics = dict(
             n_samples=self.n_samples,
