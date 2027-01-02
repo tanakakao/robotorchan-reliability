@@ -1,13 +1,13 @@
 # Implementation status
 
-Phases 1 and 2 merged. Phase 3 is implemented on the PR branch.
+Phases 1–3 merged. Phase 4 is implemented on the PR branch.
 
 | Phase | Status | Evidence |
 |---|---|---|
 | 1 | Merged | [PR #1](https://github.com/tanakakao/robotorchan-reliability/pull/1), [audit](upstream-audit.md), [comparisons](research-survey.md) |
 | 2 | Merged | [PR #2](https://github.com/tanakakao/robotorchan-reliability/pull/2), [transforms](transforms.md) |
-| 3 | Implemented, in review | [PR #3](https://github.com/tanakakao/robotorchan-reliability/pull/3), [core guide](core.md) |
-| 4 | Not started | — |
+| 3 | Merged | [PR #3](https://github.com/tanakakao/robotorchan-reliability/pull/3), [core guide](core.md) |
+| 4 | Implemented, in review | [PR #4](https://github.com/tanakakao/robotorchan-reliability/pull/4), [sampling guide](sampling.md) |
 | 5 | Not started | — |
 | 6 | Not started | — |
 | 7 | Not started | — |
@@ -131,3 +131,32 @@ Phases 1 and 2 merged. Phase 3 is implemented on the PR branch.
   Phase 4 can use the snapshots with estimator-specific interval metadata,
   including one-sided bounds for zero observed failures. Component event
   aggregation remains in Phase 11.
+
+## Phase 4 — 2027-01-02 UTC
+
+- Branch `phase-4-sampling`, base `04a64dd808af818ba8828b2a45202a4b2eed0473`,
+  [implementation and prespecified benchmark](https://github.com/tanakakao/robotorchan-reliability/commit/6ae7c5fa69df814549fb22231506c4f707ecb2d7),
+  [results](https://github.com/tanakakao/robotorchan-reliability/commit/ccf5834).
+  Upstream main `9b2ffef3100dd5e1a2cfd838872787358e16fbea` is unchanged.
+- Exported MonteCarlo and SobolQMC from estimators and the package root.
+  Updated README, architecture, audit, sampling guide and benchmark plan.
+  No dependency changes. CPU scalar problems with explicit transforms only.
+- Python 3.12.14, torch 2.8.0+cpu. `python -m pytest -q tests/test_sampling.py tests/test_upstream.py --tb=short`
+  passed 43 tests. `python -m pytest -q` passed 149.
+  `ruff check .`, `ruff format --check .`, `python -m pip check` and
+  `python -m build` passed. Installed the wheel built from sdist without
+  GP dependencies and ran `python -m pytest -q tests --ignore=tests/test_upstream.py`
+  (142 passed, existing torch warning about absent NumPy). Executed the
+  README, sampling, core and transform examples. See [PR checks](https://github.com/tanakakao/robotorchan-reliability/pull/4/checks)
+  for hosted CI. No GPU or notebook tests.
+- `python benchmarks/sampling.py` passed all six gates across 1536 runs.
+  Verified [CSV](../benchmarks/sampling.csv) counts, means and coverage
+  against the [JSON](../benchmarks/sampling.json). MC coverage was 95.31%
+  for β = 2 and 94.53% for the quadratic reference. QMC coverage was 100%
+  with wide Hoeffding intervals. At β = 5 both methods missed failures in
+  255 of 256 runs. Zero failures in 4096 IID trials gives a one-sided 95%
+  upper bound of 0.00073111256. This bound does not apply to QMC.
+- Phase 4 gates met for binomial references, zero counts and independent
+  scramble errors. Phase 5 can reuse the scalar evaluator and compare FORM
+  against the exact linear reference. Keep design-point distances separate
+  from generalized indices of estimated probabilities.

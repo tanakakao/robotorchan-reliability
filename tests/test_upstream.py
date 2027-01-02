@@ -159,3 +159,22 @@ def test_evaluator_tracks_gp_mean_separately():
     ledger.record(ev.stats.cost)
     assert ledger.remaining == 0.5
     assert ev.stats.n_true == 1 and ev.stats.n_surrogate == 2
+
+
+def test_mc_matches_upstream_interior_wilson_interval():
+    from robotorchan.uq import threshold_probability
+
+    from robotorchan_reliability import GaussianCopula, MonteCarlo, ReliabilityProblem
+
+    law = Normal(torch.tensor(1.0, dtype=torch.double), torch.tensor(2.0, dtype=torch.double))
+    problem = ReliabilityProblem(
+        1, lambda x: 3 - x[..., 0], transform=GaussianCopula([law]).to_physical
+    )
+    actual = MonteCarlo(n_samples=1024, seed=109).run(problem)
+    reference = threshold_probability(problem.limit_state, law, 0, 1024, upper=False, seed=109)
+    assert 0 < reference.probability < 1
+    torch.testing.assert_close(actual.pf, reference.probability, atol=0, rtol=0)
+    assert actual.diagnostics["standard_error"] == pytest.approx(reference.standard_error.item())
+    torch.testing.assert_close(
+        actual.diagnostics["confidence_interval"], reference.confidence_interval, atol=1e-14, rtol=0
+    )

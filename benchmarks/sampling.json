@@ -1,0 +1,138 @@
+{
+  "metadata": {
+    "commit": "6ae7c5fa69df814549fb22231506c4f707ecb2d7",
+    "python": "3.12.14",
+    "torch": "2.8.0+cpu",
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "device": "cpu",
+    "threads": 1,
+    "dtype": "float64",
+    "seed_start": 4000,
+    "repeats": 256,
+    "n": 4096,
+    "batch_size": 512,
+    "scrambles": 8,
+    "confidence_level": 0.95
+  },
+  "results": {
+    "linear/monte_carlo": {
+      "passed": true,
+      "failed": 0,
+      "truth": 0.02275013194817922,
+      "bias": 9.132160406687476e-05,
+      "mean_pf": 0.022841453552246094,
+      "rmse": 0.0023116405492709124,
+      "coverage": 0.953125,
+      "mean_width": 0.009177800115828125,
+      "zero_rate": 0,
+      "pf_quartiles": [
+        0.021240234375,
+        0.02294921875,
+        0.0244140625
+      ]
+    },
+    "linear/scrambled_sobol": {
+      "passed": true,
+      "failed": 0,
+      "truth": 0.02275013194817922,
+      "bias": -1.6443593687031494e-05,
+      "mean_pf": 0.022733688354492188,
+      "rmse": 0.0003228399544449074,
+      "coverage": 1,
+      "mean_width": 0.5028950840144525,
+      "zero_rate": 0,
+      "pf_quartiles": [
+        0.0224609375,
+        0.022705078125,
+        0.02294921875
+      ]
+    },
+    "quadratic/monte_carlo": {
+      "passed": true,
+      "failed": 0,
+      "truth": 0.049787068367863944,
+      "bias": 4.909038457746179e-05,
+      "mean_pf": 0.049836158752441406,
+      "rmse": 0.0032544924723716894,
+      "coverage": 0.9453125,
+      "mean_width": 0.013340796246432363,
+      "zero_rate": 0,
+      "pf_quartiles": [
+        0.04779052734375,
+        0.049560546875,
+        0.051513671875
+      ]
+    },
+    "quadratic/scrambled_sobol": {
+      "passed": true,
+      "failed": 0,
+      "truth": 0.049787068367863944,
+      "bias": 0.00016257762822980554,
+      "mean_pf": 0.04994964599609375,
+      "rmse": 0.0015811280895988871,
+      "coverage": 1,
+      "mean_width": 0.530111041656054,
+      "zero_rate": 0,
+      "pf_quartiles": [
+        0.048828125,
+        0.050048828125,
+        0.051025390625
+      ]
+    },
+    "rare/monte_carlo": {
+      "passed": true,
+      "failed": 0,
+      "truth": 2.866515718791946e-07,
+      "bias": 6.670227445270554e-07,
+      "mean_pf": 9.5367431640625e-07,
+      "rmse": 1.5243558255663706e-05,
+      "coverage": 0.99609375,
+      "mean_width": 0.0007334855735141499,
+      "zero_rate": 0.99609375,
+      "pf_quartiles": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "rare/scrambled_sobol": {
+      "passed": true,
+      "failed": 0,
+      "truth": 2.866515718791946e-07,
+      "bias": 6.670227445270554e-07,
+      "mean_pf": 9.5367431640625e-07,
+      "rmse": 1.5243558255663706e-05,
+      "coverage": 1,
+      "mean_width": 0.4801623493342767,
+      "zero_rate": 0.99609375,
+      "pf_quartiles": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  },
+  "paired_mae_mc_minus_qmc": {
+    "linear": {
+      "mean": 0.0015717336347752136,
+      "bootstrap_95": [
+        0.0014020052096610032,
+        0.001753051930011727
+      ]
+    },
+    "quadratic": {
+      "mean": 0.0012949224562930216,
+      "bootstrap_95": [
+        0.0010187457642874308,
+        0.0015780270241324307
+      ]
+    },
+    "rare": {
+      "mean": 0.0,
+      "bootstrap_95": [
+        -2.8543045530028315e-06,
+        2.8543045530028315e-06
+      ]
+    }
+  }
+}

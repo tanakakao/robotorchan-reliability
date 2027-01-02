@@ -19,3 +19,24 @@ Metrics: absolute/relative Pf error, log10 error where defined, RMSE, interval c
 
 ## Acceptance gates
 Deterministic linear FORM reference: target absolute beta error <=1e-5 in float64, with residual tolerance scaled to problem. Probability arithmetic and transforms: compare to analytic references with documented tolerances. Stochastic estimators: assess bias/coverage over independent runs, not a single seed; predefine thresholds and sample sizes before final evaluation. AL advantage is an empirical question: report where it wins, ties or loses; do not require universal superiority. For RBDO report independent feasibility uncertainty; no passing based solely on surrogate prediction. Phase 1 may revise numerical thresholds with justification before experiments. Full benchmarks are separate from CI smoke tests.
+
+## Phase 4 fixed design (specified before running the comparison)
+
+Use 256 paired outer seeds 4000–4255 per problem, float64 CPU, one thread,
+4096 evaluations per method and run. IID MC uses 4096 points. Randomized
+Sobol uses 8 independent scrambles of 512 points. Both use 95% intervals
+and a maximum model batch size of 512. No fitting, optimization or surrogates.
+
+- Linear g = 2 − u₁ and quadratic g = 6 − u₁² − u₂² have known probabilities
+  Φ(−2) and exp(−3). For each method require absolute mean bias within
+  4 √(p(1−p)/(4096 × 256)), a common MC-scale regression threshold.
+  Require at least 90% observed coverage for Wilson and at least 95% for
+  conservative replicate Hoeffding intervals. These are smoke checks, not
+  a guarantee of calibration. Report widths too.
+- Rare linear g = 5 − u₁ uses Φ(−5). Report zero rates, bias and coverage
+  descriptively. Require positive upper bounds on every zero count and
+  correct accounting on every run. Do not require rare hits or use a zero
+  point estimate as evidence of safety.
+- Record per-run counts, estimates, uncertainty, timing and status alongside
+  the script. Report failures explicitly. Any unsuccessful run fails the gate.
+  Keep this comparison separate from deterministic CI.

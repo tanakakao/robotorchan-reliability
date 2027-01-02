@@ -10,6 +10,7 @@ from .core import (
     failure_mask,
 )
 from .distributions import GaussianCopula, Rosenblatt, nataf_correlation
+from .estimators import MonteCarlo, SobolQMC
 from .linear_normal import LinearNormalResult, linear_limit_state, linear_normal
 
 __all__ = [
@@ -19,9 +20,11 @@ __all__ = [
     "Evaluator",
     "GaussianCopula",
     "LinearNormalResult",
+    "MonteCarlo",
     "ReliabilityProblem",
     "ReliabilityResult",
     "Rosenblatt",
+    "SobolQMC",
     "failure_mask",
     "linear_limit_state",
     "linear_normal",
