@@ -52,3 +52,28 @@ integrate the conditional normal tail on [−10,10] using composite Simpson
 with 8192 and 16384 panels. Require a change below 1e−14. Tabulate signed
 relative approximation errors without imposing a ranking. No random
 sampling, fitting, tuning, surrogate evaluations or GPUs are involved.
+
+## Phase 6 fixed design
+
+Use paired seeds 6000–6127, one CPU thread and float64. Allow 4096 true
+evaluations per run with unit cost, batch size 1024, no fitting or surrogate.
+Use MC (4096), Sobol (8 × 512), ordinary IS (4096) and line sampling
+(64 lines, radius 8, 15 cells, 48 bisections per transition for one-sided
+cases and 24 for two tails). No unspent budget is recycled. All problems
+have two independent standard normal inputs. Lines run along the first
+axis. IS centers are the known design points, equally weighted.
+
+- Use 4 − 0.96u₁ − 0.28u₂, 5 − u₁ and 6 − u₁ with truth Φ(−β).
+  Include 5 − |u₁| with truth 2Φ(−5) and the Phase 5 quadratic
+  3 − u₁ + 0.2u₂² with the same independently integrated reference.
+- Require success, valid accounting and positive upper endpoints throughout.
+  Require mean IS bias within four empirical standard errors of the mean
+  across seeds and at least 85% coverage of nominal 95% normal intervals.
+  For nonconstant line integrals use the same bias gate and at least 95%
+  Hoeffding coverage. For constant integrals require every relative error
+  below 1e−6. For IS and varying line integrals require the RMS reported SE
+  within a factor of two of the across-seed standard deviation.
+- MC/QMC are descriptive baselines, with no required hits. Report zero rates,
+  cost, bias, RMSE, coverage, interval width, quartiles and paired differences
+  in absolute error. These checks flag regressions on the specified examples.
+  They cannot establish general coverage or rule out missed modes.

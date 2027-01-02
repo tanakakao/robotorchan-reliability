@@ -2,8 +2,8 @@
 
 Research tools for reliability analysis. The core supplies an analytic reference
 for a Gaussian half-space, continuous input transforms, budgeted limit-state
-evaluation and Monte Carlo and randomized Sobol probability estimates.
-No GP, model fitting or random numbers are needed.
+evaluation, FORM/SORM, Monte Carlo, randomized Sobol, importance sampling
+and line sampling. Classical methods work without a GP or model fitting.
 Do not use this prototype for safety certification.
 
 ## Install and check
@@ -126,3 +126,26 @@ for solver in (FORM(), SORM()):
 [FORM and experimental SORM](docs/design-point.md) require a smooth scalar
 boundary. The guide covers multiple starts, signed indices, curvature
 conventions, budgets, convergence diagnostics and comparisons with quadrature.
+
+## Rare events with two failure regions
+
+```python
+import torch
+from robotorchan_reliability import ImportanceSampling, LineSampling, ReliabilityProblem
+
+problem = ReliabilityProblem(2, lambda x: 5 - x[..., 0].abs(), transform=lambda u: u)
+centers = torch.tensor([[-5.0, 0.0], [5.0, 0.0]], dtype=torch.double)
+for method in (
+    ImportanceSampling(centers=centers, n_samples=4096, seed=6000),
+    LineSampling(direction=centers[1], n_lines=32, seed=6000),
+):
+    result = method.run(problem)
+    if result.status != "success":
+        raise RuntimeError(result.diagnostics["error"])
+    print(result.estimator, result.pf.item(), result.diagnostics["standard_error"])
+```
+
+The reference probability is 2Φ(−5) ≈ 5.73303 × 10⁻⁷. Inspect the
+[rare event guide](docs/rare-events.md) before interpreting standard errors.
+A proposal may miss a failure mode. A line grid may miss two transitions
+within one cell. Both estimators currently require CPU float64.

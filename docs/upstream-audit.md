@@ -93,3 +93,16 @@ cross-check with both autograd and central differences on the composed
 standard-space margin (absolute tolerance 1e−10). The GP-independent core
 uses torch.autograd.grad with create_graph=True so SORM can differentiate
 through the input transform and the margin without repeating model calls.
+
+## Phase 6 recheck — 2027-01-02 UTC
+
+Upstream main remains `9b2ffef3100dd5e1a2cfd838872787358e16fbea`.
+Dependency bounds and CI are unchanged. Checked public
+`robotorchan.uq.threshold_probability` with target N(0,1), proposal N(3,1),
+margin 3 − x, upper=False, 2048 IID draws and seed 79. Probability, standard
+error and weight ESS agree within 1e−12 relative tolerance with no event
+ties. See tests/test_upstream.py. The upstream API requires a single
+Gaussian proposal and tests a strict inequality. No line sampler was found.
+Our GP-independent implementation needs Gaussian mixtures, inclusive events,
+evaluation budgets and explicit endpoint diagnostics. It shares the core
+sampler with MC and QMC. No third-party solver or private API is used.

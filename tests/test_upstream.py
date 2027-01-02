@@ -204,3 +204,25 @@ def test_design_point_gradient_matches_public_local_sensitivity():
             method=method,
         )
         torch.testing.assert_close(result.diagnostics["gradient"], reference, atol=1e-10, rtol=0)
+
+
+def test_importance_against_public_gaussian_proposal():
+    from robotorchan.uq import threshold_probability
+
+    from robotorchan_reliability import ImportanceSampling, ReliabilityProblem
+
+    center = torch.tensor([[3.0]], dtype=torch.double)
+    law = Normal(center.new_tensor(0.0), center.new_tensor(1.0))
+    proposal = Normal(center[0, 0], law.scale)
+    problem = ReliabilityProblem(1, lambda x: 3 - x[..., 0], transform=lambda u: u)
+    result = ImportanceSampling(centers=center, seed=79, n_samples=2048).run(problem)
+    risk = threshold_probability(
+        problem.limit_state, law, 0, 2048, upper=False, seed=79, proposal=proposal
+    )
+    torch.testing.assert_close(result.pf, risk.probability, rtol=1e-12, atol=0)
+    assert result.diagnostics["standard_error"] == pytest.approx(
+        risk.standard_error.item(), rel=1e-12
+    )
+    assert result.diagnostics["effective_sample_size"] == pytest.approx(
+        risk.effective_sample_size.item(), rel=1e-12
+    )

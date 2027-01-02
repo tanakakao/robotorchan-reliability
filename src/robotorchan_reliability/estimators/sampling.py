@@ -66,6 +66,23 @@ def _qmc_diagnostics(counts: list[int], n: int, level: float) -> _Diagnostics:
     return diagnostics
 
 
+def _normal_points(size: int, dimension: int, stream: torch.Generator | SobolEngine) -> Tensor:
+    if isinstance(stream, SobolEngine):
+        unit = stream.draw(size, dtype=torch.float64)
+    else:
+        unit = torch.rand((size, dimension), generator=stream, dtype=torch.float64, device="cpu")
+    if not ((unit > 0) & (unit < 1)).all():
+        raise FloatingPointError("Unit sample reached a normal quantile endpoint.")
+    return torch.special.ndtri(unit)
+
+
+def _check_problem(problem: ReliabilityProblem) -> None:
+    if problem.n_components is not None:
+        raise ValueError("Sampling requires a scalar limit state.")
+    if problem.transform is None:
+        raise ValueError("Provide an explicit standard-to-physical transform.")
+
+
 def _count_failures(
     evaluator: Evaluator,
     n: int,
@@ -76,28 +93,16 @@ def _count_failures(
     count = 0
     for offset in range(0, n, batch_size):
         size = min(batch_size, n - offset)
-        if isinstance(stream, SobolEngine):
-            unit = stream.draw(size, dtype=torch.float64)
-        else:
-            unit = torch.rand(
-                (size, evaluator.problem.dimension),
-                generator=stream,
-                dtype=torch.float64,
-                device="cpu",
-            )
-        if not ((unit > 0) & (unit < 1)).all():
-            raise FloatingPointError("Unit sample reached a normal quantile endpoint.")
-        u = torch.special.ndtri(unit).to(dtype=dtype)
+        u = _normal_points(size, evaluator.problem.dimension, stream).to(dtype=dtype)
         count += failure_mask(evaluator.evaluate(u, space="standard")).sum().item()
     return count
 
 
-@dataclass(frozen=True, kw_only=True)
-class _Sampling:
+@dataclass(frozen=True, kw_only=True, eq=False)
+class _SamplingOptions:
     seed: int
     confidence_level: float = 0.95
     batch_size: int = 1024
-    dtype: torch.dtype = torch.float64
 
     def __post_init__(self) -> None:
         if type(self.seed) is not int or not 0 <= self.seed < 2**32:
@@ -106,6 +111,14 @@ class _Sampling:
             raise ValueError("batch_size must be a positive integer.")
         if type(self.confidence_level) is not float or not 0 < self.confidence_level < 1:
             raise ValueError("confidence_level must be a float in (0, 1).")
+
+
+@dataclass(frozen=True, kw_only=True)
+class _Sampling(_SamplingOptions):
+    dtype: torch.dtype = torch.float64
+
+    def __post_init__(self) -> None:
+        super().__post_init__()
         if self.dtype not in (torch.float32, torch.float64):
             raise TypeError("dtype must be float32 or float64.")
 
@@ -117,10 +130,7 @@ class _Sampling:
         scrambles: int | None = None,
     ) -> ReliabilityResult:
         start = perf_counter()
-        if problem.n_components is not None:
-            raise ValueError("Sampling requires a scalar limit state.")
-        if problem.transform is None:
-            raise ValueError("Provide an explicit standard-to-physical transform.")
+        _check_problem(problem)
         qmc = scrambles is not None
         repeats = scrambles or 1
         total = n * repeats

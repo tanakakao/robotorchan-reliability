@@ -1,6 +1,6 @@
 # Implementation status
 
-Phases 1–4 merged. Phase 5 is implemented on the PR branch.
+Phases 1–5 merged. Phase 6 is implemented on the PR branch.
 
 | Phase | Status | Evidence |
 |---|---|---|
@@ -8,8 +8,8 @@ Phases 1–4 merged. Phase 5 is implemented on the PR branch.
 | 2 | Merged | [PR #2](https://github.com/tanakakao/robotorchan-reliability/pull/2), [transforms](transforms.md) |
 | 3 | Merged | [PR #3](https://github.com/tanakakao/robotorchan-reliability/pull/3), [core guide](core.md) |
 | 4 | Merged | [PR #4](https://github.com/tanakakao/robotorchan-reliability/pull/4), [sampling guide](sampling.md) |
-| 5 | Implemented, in review | [PR #5](https://github.com/tanakakao/robotorchan-reliability/pull/5), [design points](design-point.md) |
-| 6 | Not started | — |
+| 5 | Merged | [PR #5](https://github.com/tanakakao/robotorchan-reliability/pull/5), [design points](design-point.md) |
+| 6 | Implemented, in review | [PR #6](https://github.com/tanakakao/robotorchan-reliability/pull/6), [rare events](rare-events.md) |
 | 7 | Not started | — |
 | 8 | Not started | — |
 | 9 | Not started | — |
@@ -193,3 +193,35 @@ Phases 1–4 merged. Phase 5 is implemented on the PR branch.
   search cannot certify a global minimum or find every failure component.
   Phase 6 may use successful standard-space points for proposals while
   checking support, multi-region sensitivity and independent estimation.
+
+## Phase 6 — 2027-01-02 UTC
+
+- Branch `phase-6-rare-events`, main `9f28aa5a18196a4f8db995f26f16ed5697a88487`,
+  [implementation and fixed protocol](https://github.com/tanakakao/robotorchan-reliability/commit/ea7a62b0127e3232b500e0edff27ce76f51cb003),
+  [report](https://github.com/tanakakao/robotorchan-reliability/commit/31a2e6c).
+  Upstream main `9b2ffef3100dd5e1a2cfd838872787358e16fbea` unchanged.
+- Added ImportanceSampling and LineSampling to estimators/rare_events.py
+  and public exports. Shared sampling helpers with Phase 4. Updated tests,
+  README, architecture, upstream audit, benchmark plan and [guide](rare-events.md).
+  No dependency changes. No GPU or notebook tests.
+- Python 3.12.14, torch 2.8.0+cpu. `python -m pytest -q tests/test_rare_events.py tests/test_upstream.py`
+  passed 53 tests. `python -m pytest -q --tb=short` passed 248.
+  `python -m build` built sdist and wheel. Installing the wheel without GP
+  dependencies and running `python -m pytest -q tests --ignore=tests/test_upstream.py`
+  passed 239 (existing torch warning about missing NumPy). README and docs
+  examples ran. `python -m pip check`, `ruff check .` and `ruff format --check .`
+  passed after formatting the new examples. See [PR checks](https://github.com/tanakakao/robotorchan-reliability/pull/6/checks)
+  for hosted CI.
+- `python benchmarks/rare_events.py` passed all prespecified gates.
+  Verified [CSV](../benchmarks/rare_events.csv) counts, means and coverage
+  against the [JSON](../benchmarks/rare_events.json). Each of 2560 runs
+  used 4096 true evaluations. At β = 6 all MC and QMC trials saw zero
+  failures. IS relative bias was −0.351%. For two tails a single shifted
+  center missed a mode at seed 6000. The symmetric mixture achieved
+  −0.0505% relative bias across seeds. The line method integrated both
+  tails to relative error below 1e−6.
+- Phase 6 gates met for log weights, ESS, variance, multiple design
+  points, crossing integration and references. Fixed CPU float64 proposals
+  only. Multiple transitions within a line cell can be missed. The known
+  centers exclude search cost. Phase 7 should validate conditional chains,
+  thresholds and dependence-aware errors against independent repetitions.

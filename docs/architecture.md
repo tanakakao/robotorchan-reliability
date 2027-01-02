@@ -96,3 +96,12 @@ autograd graph directly. Both use the common status, timing and budget
 contract. No GP, extra runtime library or numerical differentiation fallback
 is required. Future importance proposals can inspect the standard-space
 design point after a successful run, subject to independent validation.
+
+## Phase 6 rare event estimators
+
+[ImportanceSampling and LineSampling](rare-events.md) share Phase 4's
+option checks, local normal stream and scalar problem contract. Both
+operate in independent standard coordinates through the same Evaluator.
+Only the scalar event is needed. Proposal centers and line directions are
+fixed input tensors, so no optimizer, autograd graph or adaptive history
+is required. FORM searches can be run and budgeted separately.
