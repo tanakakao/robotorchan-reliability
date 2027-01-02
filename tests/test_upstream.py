@@ -339,3 +339,22 @@ def test_ak_mcs_with_robotorchan_and_straddle_identity():
     r = method.run(problem, fit=fit, initial_points=initial, candidates=pool)
     assert r.status == "success" and r.n_true == 8 and r.n_surrogate == 330
     assert abs(r.pf.item() - 0.37) < 0.1
+
+
+def test_system_logic_on_upstream_joint_inputs():
+    from robotorchan.uq import sample_inputs, threshold_probability
+    from torch.distributions import MultivariateNormal
+
+    from robotorchan_reliability import SystemEvent, failure_mask
+
+    cov = torch.tensor([[1, 0.5], [0.5, 1]], dtype=torch.double)
+    law = MultivariateNormal(cov.new_zeros(2), cov)
+    points = sample_inputs(law, 1024, method="mc", seed=111)
+    # The strict lower threshold is equivalent only away from ties.
+    assert (points != 0).all()
+    for rule, reduce in [("series", torch.amin), ("parallel", torch.amax)]:
+        risk = threshold_probability(
+            lambda x, reduce=reduce: reduce(x, dim=-1), law, 0.0, 1024, upper=False, seed=111
+        )
+        actual = SystemEvent(rule)(failure_mask(points)).double().mean()
+        assert actual == risk.probability
