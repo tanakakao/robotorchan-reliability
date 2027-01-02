@@ -134,6 +134,7 @@ def trial(case, seed, policy, problem):
             plugin_pf=d["plugin_pf"].item(),
             integration_se=d["integration_standard_error"].item(),
             warning=d.get("selection_warning", ""),
+            log_scores=d["selected_log_scores"].tolist() if "selected_log_scores" in d else None,
             interval=d["integration_interval"].tolist(),
             missed=bool(((points - 0.43).abs() > 0.01).all()) if case == "narrow" else None,
             **{k: v.item() for k, v in d.items() if k.startswith("validation_")},

@@ -166,3 +166,25 @@ def test_invalid_config(kwargs):
 def test_invalid_input(kwargs):
     with pytest.raises((TypeError, ValueError)):
         run(**kwargs)
+
+
+@pytest.mark.parametrize("criterion", ["eff", "sur"])
+def test_tail_selection_uses_log_gains(criterion):
+    from botorch.posteriors.gpytorch import GPyTorchPosterior
+    from gpytorch.distributions import MultivariateNormal
+
+    class TailGP(SingleTaskGP):
+        def posterior(self, X, **kwargs):
+            return GPyTorchPosterior(
+                MultivariateNormal(60 - 10 * X[:, 0], X.new_ones(len(X)).diag())
+            )
+
+    method = replace(METHOD, criterion=criterion, n_additions=1)
+    result = run(
+        method, candidates=POOL[[2, 3, 6]], fit=lambda x, y: BoTorchSurrogate(TailGP(x, y).eval())
+    )
+    d = result.diagnostics
+    assert result.status == "success"
+    assert d["selected_indices"].tolist() == [2]
+    assert d["selected_scores"].item() == 0 and "underflow" in d["selection_warning"]
+    assert torch.isfinite(d["selected_log_scores"]).all()

@@ -174,10 +174,10 @@ class AKMCS:
                 if self.criterion == "u":
                     score = u_function(prediction)
                 elif self.criterion == "eff":
-                    score = expected_feasibility(prediction, bandwidth=self.bandwidth)
+                    score = expected_feasibility(prediction, bandwidth=self.bandwidth, log=True)
                 else:
                     score = stepwise_uncertainty_reduction(
-                        prediction, observation_variance=observation_variance
+                        prediction, observation_variance=observation_variance, log=True
                     )
                 eligible = _separated(candidates, x, self.min_distance) & (prediction.variance > 0)
                 size = min(self.batch_size, self.n_additions - step * self.batch_size)
@@ -188,10 +188,6 @@ class AKMCS:
                     size,
                     self.min_distance,
                 )
-                if self.criterion != "u" and (score[ids] == 0).any():
-                    details["selection_warning"] = (
-                        "Zero acquisition gain. Check numerical resolution and pool coverage."
-                    )
                 new = candidates[ids]
                 margins = ev.evaluate(new)
                 x = torch.cat((x, new))
@@ -214,7 +210,15 @@ class AKMCS:
         if y is not None:
             details.update(training_points=x, training_margins=y)
         if chosen:
-            details.update(selected_indices=torch.cat(chosen), selected_scores=torch.cat(scores))
+            values = torch.cat(scores)
+            if self.criterion != "u":
+                details["selected_log_scores"] = values
+                values = values.exp()
+                if (values == 0).any():
+                    details["selection_warning"] = (
+                        "Gain underflow in physical units. See selected_log_scores."
+                    )
+            details.update(selected_indices=torch.cat(chosen), selected_scores=values)
         stats = ev.stats
         if final is not None:
             stats = replace(

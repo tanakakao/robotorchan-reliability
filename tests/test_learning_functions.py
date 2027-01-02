@@ -108,3 +108,26 @@ def test_invalid_parameters():
     for noise in (t([-1, 1]), t([1]), t([0, math.inf]), t([1, 2]).float()):
         with pytest.raises(ValueError):
             stepwise_uncertainty_reduction(joint, observation_variance=noise)
+
+
+def test_log_gains_preserve_tail_order_and_deterministic_limit():
+    mean = t([60, 50, 40, 0])
+    var = t([1, 1, 1, 0])
+    p = GaussianPrediction(mean, var, covariance=var.diag())
+    for f in [expected_feasibility, stepwise_uncertainty_reduction]:
+        scores = f(p, log=True)
+        assert -math.inf < scores[0] < scores[1] < scores[2] < 0
+        assert scores[-1] == -math.inf
+        assert (f(p)[:2] == 0).all()
+    torch.testing.assert_close(
+        stepwise_uncertainty_reduction(p, log=True)[:3],
+        torch.special.log_ndtr(-mean[:3]) - math.log(4),
+    )
+    # Mills expansion for the nearest edge, 48 standard deviations away.
+    ref = (
+        -(48**2) / 2
+        - math.log(2 * math.pi) / 2
+        - 2 * math.log(48)
+        + math.log(1 - 3 / 48**2 + 15 / 48**4)
+    )
+    assert expected_feasibility(p, log=True)[1].item() == pytest.approx(ref, abs=1e-8)
